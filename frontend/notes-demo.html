@@ -2,9 +2,16 @@
 <html lang="ru">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/src/styles/style.css">
+    <link rel="stylesheet" href="/src/styles/notes-demo.css">
     <title>Проверка конспекта StudyBuddy</title>
 </head>
-<body>
+<body class="notes-demo-page">
+  <main class="notes-demo-shell">
     <h1>Совместный конспект</h1>
     <p id="status">Подключаемся…</p>
     <p id="save-status" role="status"></p>
@@ -17,6 +24,7 @@
 
     <h2>Текст конспекта</h2>
     <pre id="content"></pre>
+  </main>
 
     <script type="module">
         import * as Y from "yjs";
