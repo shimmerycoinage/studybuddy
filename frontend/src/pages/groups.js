@@ -1,33 +1,352 @@
-import { requireAuth, logout } from '../utils/auth.js';
-console.log('groups.js загружен');
+import { createGroup, getCurrentUser, getMyGroups, joinGroup } from '../utils/groups-api.js';
+import { isAuthenticated, logout, requireAuth } from '../utils/auth.js';
+
 document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('logout-btn');
-  if (btn) {
-    btn.addEventListener('click', logout);
+  if (!isAuthenticated()) {
+    requireAuth();
+    return;
   }
 
-  const sections = {
-    groups: { title: 'Мои группы', placeholder: 'Страница групп (заглушка). Здесь будет список групп.' },
-    materials: { title: 'Материалы', placeholder: 'Раздел материалов будет доступен здесь.' },
-    questions: { title: 'Вопросы', placeholder: 'Раздел вопросов будет доступен здесь.' },
-    meetings: { title: 'Встречи', placeholder: 'Раздел встреч будет доступен здесь.' },
-    assistant: { title: 'Ассистент', placeholder: 'Раздел ассистента будет доступен здесь.' },
-  };
   const navItems = document.querySelectorAll('[data-section]');
   const title = document.getElementById('section-title');
-  const placeholder = document.getElementById('section-placeholder');
+  const description = document.getElementById('section-description');
+  const groupsLayout = document.getElementById('groups-layout');
+  const sectionPlaceholder = document.getElementById('section-placeholder');
+  const statusRegion = document.getElementById('groups-status');
+  const groupsGrid = document.getElementById('groups-grid');
+  const groupsSearch = document.getElementById('groups-search');
+  const dialog = document.getElementById('group-dialog');
+  const dialogTitle = document.getElementById('group-dialog-title');
+  const dialogChoices = document.getElementById('group-dialog-choices');
+  const createForm = document.getElementById('create-group-form');
+  const joinForm = document.getElementById('join-group-form');
+  const dialogSuccess = document.getElementById('group-dialog-success');
+
+  const sections = {
+    groups: { title: 'Мои группы', description: 'Учитесь вместе и планируйте занятия' },
+    materials: { title: 'Материалы', description: 'Материалы ваших учебных групп' },
+    questions: { title: 'Вопросы', description: 'Обсуждайте учебные вопросы вместе' },
+    meetings: { title: 'Встречи', description: 'Планируйте совместные занятия' },
+    assistant: { title: 'Ассистент', description: 'Помощь в учёбе' },
+  };
+
+  document.getElementById('logout-btn').addEventListener('click', logout);
+
+  groupsSearch.addEventListener('input', () => {
+    const query = groupsSearch.value.trim().toLocaleLowerCase('ru-RU');
+    const cards = [...groupsGrid.querySelectorAll('.group-card')];
+    let matches = 0;
+    cards.forEach((card) => {
+      const visible = card.textContent.toLocaleLowerCase('ru-RU').includes(query);
+      card.hidden = !visible;
+      if (visible) matches += 1;
+    });
+    let empty = groupsGrid.querySelector('.groups-search__empty');
+    if (query && cards.length && matches === 0) {
+      if (!empty) {
+        empty = document.createElement('p');
+        empty.className = 'groups-search__empty';
+        empty.textContent = 'Ничего не найдено';
+        empty.setAttribute('role', 'status');
+        groupsGrid.prepend(empty);
+      }
+      empty.hidden = false;
+    } else if (empty) {
+      empty.remove();
+    }
+  });
+
+  function showSection(sectionKey) {
+    const section = sections[sectionKey] || sections.groups;
+    navItems.forEach((item) => {
+      if (item.dataset.section === sectionKey) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
+    title.textContent = section.title;
+    description.textContent = section.description;
+    const isGroups = sectionKey === 'groups' || !sections[sectionKey];
+    groupsLayout.hidden = !isGroups;
+    sectionPlaceholder.hidden = isGroups;
+    if (!isGroups) sectionPlaceholder.textContent = `Раздел «${section.title}» пока не реализован.`;
+  }
 
   navItems.forEach((item) => {
     item.addEventListener('click', (event) => {
       event.preventDefault();
-      const section = sections[item.dataset.section];
-      if (!section) return;
-
-      navItems.forEach((navItem) => navItem.removeAttribute('aria-current'));
-      item.setAttribute('aria-current', 'page');
-      title.textContent = section.title;
-      placeholder.textContent = section.placeholder;
+      showSection(item.dataset.section);
       window.history.replaceState(null, '', `#${item.dataset.section}`);
     });
   });
+
+  function initials(name) {
+    return String(name || '?')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toLocaleUpperCase('ru-RU') || '?';
+  }
+
+  function memberLabel(count) {
+    const lastTwo = count % 100;
+    const last = count % 10;
+    if (lastTwo >= 11 && lastTwo <= 14) return `${count} участников`;
+    if (last === 1) return `${count} участник`;
+    if (last >= 2 && last <= 4) return `${count} участника`;
+    return `${count} участников`;
+  }
+
+  function makeGroupCard(group, currentUser) {
+    const card = document.createElement('article');
+    card.className = 'group-card';
+
+    const top = document.createElement('div');
+    top.className = 'group-card__topline';
+    const mark = document.createElement('span');
+    mark.className = 'group-card__mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.textContent = initials(group.name);
+    const titleElement = document.createElement('h2');
+    titleElement.className = 'group-card__title';
+    titleElement.textContent = group.name;
+    top.append(mark, titleElement);
+    card.append(top);
+
+    if (group.description) {
+      const descriptionElement = document.createElement('p');
+      descriptionElement.className = 'group-card__description';
+      descriptionElement.textContent = group.description;
+      card.append(descriptionElement);
+    }
+
+    const memberRow = document.createElement('div');
+    memberRow.className = 'group-card__member-row';
+    memberRow.setAttribute('aria-label', memberLabel(group.member_count));
+    const avatars = document.createElement('span');
+    avatars.className = 'group-card__avatars';
+    if (currentUser?.name) {
+      const avatar = document.createElement('span');
+      avatar.className = `group-avatar group-avatar--tone-${(group.id % 3) + 1}`;
+      avatar.title = `${currentUser.name} — вы`;
+      avatar.setAttribute('aria-label', `Вы, ${currentUser.name}`);
+      avatar.textContent = initials(currentUser.name);
+      avatars.append(avatar);
+    }
+    const otherMembers = Math.max(0, group.member_count - (currentUser?.name ? 1 : 0));
+    if (otherMembers > 0) {
+      const countAvatar = document.createElement('span');
+      countAvatar.className = 'group-avatar group-avatar--count';
+      countAvatar.setAttribute('aria-hidden', 'true');
+      countAvatar.textContent = otherMembers > 99 ? '99+' : `+${otherMembers}`;
+      avatars.append(countAvatar);
+    }
+    memberRow.append(avatars);
+    const countText = document.createElement('span');
+    countText.className = 'group-card__member-count';
+    countText.textContent = memberLabel(group.member_count);
+    memberRow.append(countText);
+    card.append(memberRow);
+
+    const meeting = document.createElement('p');
+    meeting.className = 'group-card__meeting';
+    const meetingMark = document.createElement('span');
+    meetingMark.className = 'group-card__meeting-mark';
+    meetingMark.setAttribute('aria-hidden', 'true');
+    meetingMark.textContent = '◷';
+    const meetingText = document.createElement('span');
+    meetingText.textContent = 'Расписание встреч пока недоступно';
+    meeting.append(meetingMark, meetingText);
+    card.append(meeting);
+    return card;
+  }
+
+  function makeAddGroupCard() {
+    const card = document.createElement('article');
+    card.className = 'empty-group-card';
+    const icon = document.createElement('span');
+    icon.className = 'empty-group-card__icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '+';
+    const heading = document.createElement('h2');
+    heading.textContent = 'Нет своей группы?';
+    const copy = document.createElement('p');
+    copy.textContent = 'Создайте группу для учёбы или присоединитесь к существующей по коду приглашения.';
+    const button = document.createElement('button');
+    button.className = 'groups-secondary-button';
+    button.type = 'button';
+    button.textContent = 'Найти группу';
+    button.addEventListener('click', openGroupDialog);
+    card.append(icon, heading, copy, button);
+    return card;
+  }
+
+  function showLoading() {
+    statusRegion.className = 'groups-status';
+    statusRegion.hidden = false;
+    statusRegion.setAttribute('aria-busy', 'true');
+    statusRegion.replaceChildren();
+    const message = document.createElement('p');
+    message.className = 'groups-status__title';
+    message.textContent = 'Загружаем ваши группы…';
+    const skeletons = document.createElement('div');
+    skeletons.className = 'groups-grid groups-grid--loading';
+    skeletons.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < 2; index += 1) {
+      const skeleton = document.createElement('div');
+      skeleton.className = 'group-skeleton';
+      skeletons.append(skeleton);
+    }
+    statusRegion.append(message, skeletons);
+    groupsGrid.hidden = true;
+  }
+
+  function showEmpty() {
+    statusRegion.className = 'groups-status groups-empty-state';
+    statusRegion.hidden = false;
+    statusRegion.setAttribute('aria-busy', 'false');
+    statusRegion.replaceChildren();
+    const titleElement = document.createElement('h2');
+    titleElement.className = 'groups-empty-state__title';
+    titleElement.textContent = 'Пока нет групп';
+    const message = document.createElement('p');
+    message.className = 'groups-empty-state__message';
+    message.textContent = 'Создайте свою учебную группу или присоединитесь к существующей.';
+    statusRegion.append(titleElement, message);
+    groupsGrid.replaceChildren(makeAddGroupCard());
+    groupsGrid.hidden = false;
+  }
+
+  function showError(error) {
+    statusRegion.className = 'groups-status groups-error-state';
+    statusRegion.hidden = false;
+    statusRegion.setAttribute('aria-busy', 'false');
+    statusRegion.replaceChildren();
+    const titleElement = document.createElement('h2');
+    titleElement.className = 'groups-error-state__title';
+    titleElement.textContent = 'Не удалось загрузить группы';
+    const message = document.createElement('p');
+    message.className = 'groups-error-state__message';
+    message.textContent = error.status
+      ? error.message
+      : 'Не удалось связаться с сервером. Проверьте соединение и повторите запрос.';
+    const retry = document.createElement('button');
+    retry.className = 'groups-secondary-button groups-status__retry';
+    retry.type = 'button';
+    retry.textContent = 'Повторить';
+    retry.addEventListener('click', loadGroups);
+    statusRegion.append(titleElement, message, retry);
+    groupsGrid.replaceChildren(makeAddGroupCard());
+    groupsGrid.hidden = false;
+  }
+
+  async function loadGroups() {
+    showLoading();
+    try {
+      const [groups, currentUser] = await Promise.all([
+        getMyGroups(),
+        getCurrentUser().catch(() => null),
+      ]);
+      if (!Array.isArray(groups)) throw new Error('Сервер вернул некорректный список групп.');
+      groupsGrid.replaceChildren();
+      statusRegion.setAttribute('aria-busy', 'false');
+      if (groups.length === 0) {
+        showEmpty();
+        return;
+      }
+      groups.forEach((group) => groupsGrid.append(makeGroupCard(group, currentUser)));
+      groupsGrid.append(makeAddGroupCard());
+      statusRegion.hidden = true;
+      groupsGrid.hidden = false;
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  function setDialogMode(mode) {
+    const isCreate = mode === 'create';
+    dialogChoices.hidden = true;
+    createForm.hidden = !isCreate;
+    joinForm.hidden = isCreate;
+    dialogTitle.textContent = isCreate ? 'Создать группу' : 'Вступить по коду';
+    (isCreate ? createForm : joinForm).querySelector('input').focus();
+  }
+
+  function openGroupDialog(mode = null) {
+    dialogChoices.hidden = false;
+    createForm.hidden = true;
+    joinForm.hidden = true;
+    dialogSuccess.hidden = true;
+    dialogSuccess.textContent = '';
+    dialogTitle.textContent = 'Найдите свою группу';
+    dialog.showModal();
+    if (mode) setDialogMode(mode);
+  }
+
+  document.getElementById('create-group-top').addEventListener('click', () => openGroupDialog('create'));
+  document.querySelector('[data-assistant-link]').addEventListener('click', (event) => {
+    event.preventDefault();
+    document.querySelector('[data-section="assistant"]').click();
+  });
+
+  document.getElementById('close-group-dialog').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  document.querySelectorAll('[data-dialog-mode]').forEach((button) => {
+    button.addEventListener('click', () => setDialogMode(button.dataset.dialogMode));
+  });
+
+  document.querySelectorAll('[data-dialog-back]').forEach((button) => {
+    button.addEventListener('click', () => {
+      createForm.hidden = true;
+      joinForm.hidden = true;
+      dialogChoices.hidden = false;
+      dialogSuccess.hidden = true;
+      dialogTitle.textContent = 'Найдите свою группу';
+    });
+  });
+
+  async function submitGroupAction(form, errorElement, action) {
+    const submitButton = form.querySelector('[type="submit"]');
+    const originalText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = 'Выполняем…';
+    errorElement.hidden = true;
+    try {
+      const result = await action(new FormData(form));
+      await loadGroups();
+      dialogSuccess.textContent = result?.invite_code
+        ? `Группа создана. Код приглашения: ${result.invite_code}`
+        : 'Готово! Список групп обновлён.';
+      dialogSuccess.hidden = false;
+      form.reset();
+    } catch (error) {
+      errorElement.textContent = error.message || 'Не удалось выполнить действие. Попробуйте ещё раз.';
+      errorElement.hidden = false;
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
+    }
+  }
+
+  createForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitGroupAction(createForm, document.getElementById('create-group-error'), (formData) => createGroup({
+      name: String(formData.get('name')).trim(),
+      description: String(formData.get('description') || '').trim(),
+    }));
+  });
+
+  joinForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    submitGroupAction(joinForm, document.getElementById('join-group-error'), (formData) => joinGroup(
+      String(formData.get('invite_code')).trim(),
+    ));
+  });
+
+  const initialSection = window.location.hash.slice(1);
+  showSection(sections[initialSection] ? initialSection : 'groups');
+  loadGroups();
 });
