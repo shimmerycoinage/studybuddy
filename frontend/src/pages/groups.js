@@ -252,15 +252,31 @@ document.addEventListener('DOMContentLoaded', () => {
       statusRegion.setAttribute('aria-busy', 'false');
       if (groups.length === 0) {
         showEmpty();
-        return;
+        return true;
       }
       groups.forEach((group) => groupsGrid.append(makeGroupCard(group, currentUser)));
       groupsGrid.append(makeAddGroupCard());
       statusRegion.hidden = true;
       groupsGrid.hidden = false;
+      return true;
     } catch (error) {
       showError(error);
+      return false;
     }
+  }
+
+  function resetGroupDialog() {
+    createForm.reset();
+    joinForm.reset();
+    [document.getElementById('create-group-error'), document.getElementById('join-group-error')].forEach((error) => {
+      error.hidden = true;
+      error.textContent = '';
+    });
+    dialogSuccess.hidden = true;
+    dialogSuccess.textContent = '';
+    createForm.hidden = true;
+    joinForm.hidden = true;
+    dialogChoices.hidden = false;
   }
 
   function setDialogMode(mode) {
@@ -273,6 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function openGroupDialog(mode = null) {
+    resetGroupDialog();
     dialogChoices.hidden = false;
     createForm.hidden = true;
     joinForm.hidden = true;
@@ -290,6 +307,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('close-group-dialog').addEventListener('click', () => dialog.close());
+  document.querySelectorAll('[data-dialog-cancel]').forEach((button) => {
+    button.addEventListener('click', () => dialog.close());
+  });
+  dialog.addEventListener('close', resetGroupDialog);
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
@@ -300,6 +321,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.querySelectorAll('[data-dialog-back]').forEach((button) => {
     button.addEventListener('click', () => {
+      createForm.reset();
+      joinForm.reset();
+      document.getElementById('create-group-error').hidden = true;
+      document.getElementById('join-group-error').hidden = true;
       createForm.hidden = true;
       joinForm.hidden = true;
       dialogChoices.hidden = false;
@@ -316,11 +341,14 @@ document.addEventListener('DOMContentLoaded', () => {
     errorElement.hidden = true;
     try {
       const result = await action(new FormData(form));
-      await loadGroups();
+      const refreshed = await loadGroups();
       dialogSuccess.textContent = result?.invite_code
         ? `Группа создана. Код приглашения: ${result.invite_code}`
         : 'Готово! Список групп обновлён.';
       dialogSuccess.hidden = false;
+      if (!refreshed) {
+        dialogSuccess.textContent += ' Не удалось обновить список групп. Повторите загрузку на странице.';
+      }
       form.reset();
     } catch (error) {
       errorElement.textContent = error.message || 'Не удалось выполнить действие. Попробуйте ещё раз.';
@@ -333,6 +361,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   createForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    const nameInput = createForm.elements.namedItem('name');
+    nameInput.value = nameInput.value.trim();
+    if (!nameInput.value) {
+      nameInput.setCustomValidity('Введите название группы.');
+      nameInput.reportValidity();
+      nameInput.setCustomValidity('');
+      return;
+    }
     submitGroupAction(createForm, document.getElementById('create-group-error'), (formData) => createGroup({
       name: String(formData.get('name')).trim(),
       description: String(formData.get('description') || '').trim(),
@@ -341,6 +377,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   joinForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    const inviteCodeInput = joinForm.elements.namedItem('invite_code');
+    inviteCodeInput.value = inviteCodeInput.value.trim();
+    if (!inviteCodeInput.value) {
+      inviteCodeInput.setCustomValidity('Введите код приглашения.');
+      inviteCodeInput.reportValidity();
+      inviteCodeInput.setCustomValidity('');
+      return;
+    }
     submitGroupAction(joinForm, document.getElementById('join-group-error'), (formData) => joinGroup(
       String(formData.get('invite_code')).trim(),
     ));
