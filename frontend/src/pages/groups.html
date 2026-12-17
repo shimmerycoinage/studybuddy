@@ -9,18 +9,113 @@
     <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/styles/style.css" />
     <link rel="stylesheet" href="/src/styles/auth.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/groups.css" />
   </head>
   <body>
-    <main class="auth-container" style="max-width: 800px;">
-        <header style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h1 style="margin: 0;">Мои группы</h1>
-            <button id="logout-btn" class="btn btn-outline" style="height: 36px; padding: 0 16px; font-size: 14px;">
-              Выйти
-            </button>
-        </header>       
-        <p>Страница групп (заглушка). Здесь будет список групп.</p>
-        <p>Вы успешно авторизованы!</p>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Основная навигация">
+        <a class="sidebar__logo" href="/src/pages/groups.html" aria-label="StudyBuddy — главная">
+          <span>Study</span><span class="sidebar__logo-accent">Buddy</span>
+        </a>
+        <nav class="sidebar__nav" aria-label="Разделы StudyBuddy">
+          <a class="sidebar__item" href="#groups" data-section="groups" aria-current="page">Мои группы</a>
+          <a class="sidebar__item" href="#materials" data-section="materials">Материалы</a>
+          <a class="sidebar__item" href="#questions" data-section="questions">Вопросы</a>
+          <a class="sidebar__item" href="#meetings" data-section="meetings">Встречи</a>
+          <a class="sidebar__item" href="#assistant" data-section="assistant">Ассистент</a>
+        </nav>
+      </aside>
+      <main class="page-main groups-page">
+        <header class="groups-header">
+          <div>
+            <h1 class="page-main__title" id="section-title">Мои группы</h1>
+            <p class="groups-header__description" id="section-description">Учитесь вместе и планируйте занятия</p>
+          </div>
+          <div class="groups-header__actions">
+            <label class="groups-search">
+              <span class="visually-hidden">Поиск по группам</span>
+              <input id="groups-search" type="search" placeholder="Поиск по группам" autocomplete="off" />
+              <span class="groups-search__icon" aria-hidden="true">⌕</span>
+            </label>
+            <button id="create-group-top" class="btn btn-primary groups-header__create" type="button">Создать группу</button>
+            <button id="logout-btn" class="page-main__logout" type="button">Выйти</button>
+          </div>
+        </header>
+        <div class="groups-layout" id="groups-layout">
+          <section class="groups-content" aria-labelledby="section-title">
+            <div id="groups-status" class="groups-status" role="status" aria-live="polite" aria-busy="true">
+              <p class="groups-status__title">Загружаем ваши группы…</p>
+              <div class="groups-grid groups-grid--loading" aria-hidden="true">
+                <div class="group-skeleton"></div>
+                <div class="group-skeleton"></div>
+              </div>
+            </div>
+            <div id="groups-grid" class="groups-grid" aria-label="Список групп" hidden></div>
+          </section>
+          <div class="groups-aside">
+            <aside class="meetings-panel" aria-labelledby="meetings-title">
+              <div class="meetings-panel__heading">
+                <span class="meetings-panel__icon" aria-hidden="true">◷</span>
+                <h2 id="meetings-title">Ближайшие встречи</h2>
+              </div>
+              <div class="meetings-empty" id="meetings-empty">
+                <div class="meetings-empty__illustration" aria-hidden="true">▦</div>
+                <p class="meetings-empty__title">Встреч пока нет</p>
+                <p class="meetings-empty__description">Расписание появится, когда будет доступен API встреч.</p>
+              </div>
+            </aside>
+            <article class="assistant-card" aria-labelledby="assistant-card-title">
+              <div class="assistant-card__topline">
+                <span class="assistant-card__icon" aria-hidden="true">✦</span>
+                <span class="assistant-card__eyebrow">Помощник в учёбе</span>
+              </div>
+              <h2 id="assistant-card-title">Спросить ассистента</h2>
+              <p>Разберите сложную тему или составьте план подготовки.</p>
+              <a class="assistant-card__link" href="#assistant" data-assistant-link>Задать вопрос <span aria-hidden="true">↗</span></a>
+            </article>
+          </div>
+        </div>
+        <p id="section-placeholder" class="section-placeholder" hidden></p>
       </main>
-      <script type="module" src="/src/pages/groups.js"></script>
+    </div>
+    <dialog class="group-dialog" id="group-dialog" aria-labelledby="group-dialog-title">
+      <div class="group-dialog__header">
+        <div>
+          <p class="group-dialog__eyebrow">Сообщество StudyBuddy</p>
+          <h2 id="group-dialog-title">Найдите свою группу</h2>
+        </div>
+        <button class="group-dialog__close" id="close-group-dialog" type="button" aria-label="Закрыть">×</button>
+      </div>
+      <div class="group-dialog__choices" id="group-dialog-choices">
+        <button class="group-dialog__choice" type="button" data-dialog-mode="create">
+          <strong>Создать группу</strong>
+          <span>Соберите участников вокруг общей цели</span>
+        </button>
+        <button class="group-dialog__choice" type="button" data-dialog-mode="join">
+          <strong>Вступить по коду</strong>
+          <span>Введите код приглашения от участника</span>
+        </button>
+      </div>
+      <form class="group-dialog__form" id="create-group-form" hidden>
+        <label class="group-form-field">Название группы<input name="name" required maxlength="100" placeholder="Например, Подготовка к экзамену" /></label>
+        <label class="group-form-field">Описание <span class="group-form-field__optional">необязательно</span><textarea name="description" rows="3" maxlength="500" placeholder="Чему вы учитесь вместе?"></textarea></label>
+        <p class="group-dialog__error" id="create-group-error" role="alert" hidden></p>
+        <div class="group-dialog__form-actions">
+          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>Назад</button>
+          <button class="groups-secondary-button" type="submit">Создать группу</button>
+        </div>
+      </form>
+      <form class="group-dialog__form" id="join-group-form" hidden>
+        <label class="group-form-field">Код приглашения<input name="invite_code" required autocomplete="off" placeholder="Введите код" /></label>
+        <p class="group-dialog__error" id="join-group-error" role="alert" hidden></p>
+        <div class="group-dialog__form-actions">
+          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>Назад</button>
+          <button class="groups-secondary-button" type="submit">Вступить в группу</button>
+        </div>
+      </form>
+      <p class="group-dialog__success" id="group-dialog-success" role="status" hidden></p>
+    </dialog>
+    <script type="module" src="/src/pages/groups.js"></script>
   </body>
 </html>
