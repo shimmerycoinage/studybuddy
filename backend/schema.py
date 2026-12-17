@@ -43,7 +43,12 @@ class GroupJoin(BaseModel):
 
 class GroupDetail(GroupListItem):
     my_role: Literal["owner", "member"]
+    invite_code: str
 
+class GroupMemberRead(BaseModel):
+    user_id: int
+    name: str | None
+    role: Literal["owner", "member"]
 class QuestionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
