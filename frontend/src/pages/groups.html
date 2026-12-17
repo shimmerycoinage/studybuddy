@@ -102,16 +102,18 @@
         <label class="group-form-field">Описание <span class="group-form-field__optional">необязательно</span><textarea name="description" rows="3" maxlength="500" placeholder="Чему вы учитесь вместе?"></textarea></label>
         <p class="group-dialog__error" id="create-group-error" role="alert" hidden></p>
         <div class="group-dialog__form-actions">
+          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-cancel>Отмена</button>
           <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>Назад</button>
-          <button class="groups-secondary-button" type="submit">Создать группу</button>
+          <button class="btn btn-primary" type="submit">Создать группу</button>
         </div>
       </form>
       <form class="group-dialog__form" id="join-group-form" hidden>
         <label class="group-form-field">Код приглашения<input name="invite_code" required autocomplete="off" placeholder="Введите код" /></label>
         <p class="group-dialog__error" id="join-group-error" role="alert" hidden></p>
         <div class="group-dialog__form-actions">
+          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-cancel>Отмена</button>
           <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>Назад</button>
-          <button class="groups-secondary-button" type="submit">Вступить в группу</button>
+          <button class="btn btn-primary" type="submit">Вступить в группу</button>
         </div>
       </form>
       <p class="group-dialog__success" id="group-dialog-success" role="status" hidden></p>
