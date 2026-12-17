@@ -1,0 +1,19 @@
+:root {
+    --ink: #151A2D;
+    --ground: #F3F5F9;
+    --surface: #FFFFFF;
+    --border: #E2E6EF;
+    --border-input: #D5DAE6;
+    --muted: #5B6379;
+    --accent: #3F3CBB;
+    --highlight: #FFD166;
+    --nav-text: #C9CEE3;
+    --nav-hover: #232948;
+    --nav-active: #2A3050;
+    --ok-bg: #CFEFE7;
+    --ok-text: #0B5C50;
+    --warn-bg: #FFE9B0;
+    --warn-text: #6B4A00;
+    --error: #B3261E;
+    --font: 'Onest', system-ui, sans-serif;
+}

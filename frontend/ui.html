@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang='ru'>
+
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <title>StudyBuddy UI-kit</title>
+    <link href='https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap' rel='stylesheet'>
+    <link rel='stylesheet' href='/src/styles/tokens.css'>
+    <link rel='stylesheet' href='/src/styles/ui.css'>
+    <style>
+        body {
+            margin: 32px;
+            font-family: var(--font);
+            color: var(--ink);
+            background: var(--ground);
+        }
+
+        section {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>UI-kit</h1>
+    <section>
+        <button class='btn btn--primary'>Primary</button>
+        <button class='btn btn--secondary'>Secondary</button>
+        <button class='btn btn--pill'>Pill</button>
+        <button class='btn btn--pill btn--active'>Pill active</button>
+        <button class='btn btn--primary' disabled>Disabled</button>
+    </section>
+    <section>
+        <label class='field'><span>Email</span><input class='input' placeholder='you@mail.com'></label>
+        <label class='field'><span>Пароль</span><input class='input input--error' type='password'
+                aria-invalid='true'><span class='field__error'>Минимум 8 символов</span></label>
+    </section>
+    <section>
+        <span style='display: inline-flex'>
+            <span class='avatar' style='background: var(--accent); width: 32px; height: 32px'>АД</span>
+            <span class='avatar' style='background: #0B7A6B; width: 32px; height: 32px; margin-left: -8px'>ДМ</span>
+        </span>
+        <span class='chip chip--ok'>решён</span>
+        <span class='chip chip--warn'>без ответа</span>
+    </section>
+    <nav class='tabs' id='tabs'>
+        <button class='tab'>Лента</button>
+        <button class='tab'>Материалы</button>
+        <button class='tab tab--active'>Вопросы</button>
+        <button class='tab'>Конспекты</button>
+        <button class='tab'>Встречи</button>
+    </nav>
+    <script>
+        const tabs = document.querySelectorAll('#tabs .tab');
+        tabs.forEach((tab) => tab.addEventListener('click', () => {
+            tabs.forEach((t) => t.classList.remove('tab--active'));
+            tab.classList.add('tab--active');
+        }));
+    </script>
+</body>
+
+</html>
