@@ -16,6 +16,7 @@ from schema import (
     GroupListItem,
     GroupJoin,
     GroupDetail,
+    GroupMemberRead,
     QuestionCreate,
     QuestionRead,
     AnswerCreate,
@@ -255,6 +256,7 @@ def get_group_detail(
             Group.id,
             Group.name,
             Group.description,
+            Group.invite_code,
             func.count(GroupMembership.user_id).label("member_count"),
             my_membership.role.label("my_role"),
         )
@@ -262,7 +264,13 @@ def get_group_detail(
         .join(GroupMembership, GroupMembership.group_id == Group.id)
         .join(my_membership, my_membership.group_id == Group.id)
         .where(Group.id == group_id, my_membership.user_id == user.id)
-        .group_by(Group.id, Group.name, Group.description, my_membership.role)
+        .group_by(
+            Group.id,
+            Group.name,
+            Group.description,
+            Group.invite_code,
+            my_membership.role,
+        )
     )
 
     group = db.execute(query).mappings().one_or_none()
@@ -270,6 +278,44 @@ def get_group_detail(
         raise HTTPException(status_code=404, detail="Группа не найдена")
 
     return group
+
+@app.get("/groups/{group_id}/members", response_model=list[GroupMemberRead])
+def list_group_members(
+    group_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    my_membership = aliased(GroupMembership)
+
+    query = (
+        select(
+            GroupMembership.user_id,
+            User.name,
+            GroupMembership.role,
+        )
+        .select_from(GroupMembership)
+        .join(User, User.id == GroupMembership.user_id)
+        .join(
+            my_membership,
+            my_membership.group_id == GroupMembership.group_id,
+        )
+        .where(
+            GroupMembership.group_id == group_id,
+            my_membership.user_id == user.id,
+        )
+        .order_by(
+            (GroupMembership.role == "owner").desc(),
+            User.name,
+            GroupMembership.user_id,
+        )
+    )
+
+    members = db.execute(query).mappings().all()
+
+    if not members:
+        raise HTTPException(status_code=404, detail="Группа не найдена")
+
+    return members
 
 @app.delete("/groups/{group_id}/membership", status_code=204, response_class=Response)
 def leave_group(
