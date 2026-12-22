@@ -24,7 +24,11 @@ export function createQuestionItem(question, { answerCount = null, currentUser =
 
   const body = document.createElement('h3');
   body.className = 'question-item__title';
-  body.textContent = question.body;
+  const link = document.createElement('a');
+  link.className = 'question-item__link';
+  link.href = `/src/pages/question.html?group_id=${encodeURIComponent(question.group_id)}&id=${encodeURIComponent(question.id)}`;
+  link.textContent = question.body;
+  body.append(link);
 
   const footer = document.createElement('div');
   footer.className = 'question-item__footer';

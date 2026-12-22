@@ -38,6 +38,16 @@ export const getQuestions = (groupId, { status = 'all', page = 1, pageSize = 20 
 
 export const getQuestionAnswers = (questionId) => request(`/questions/${encodeURIComponent(questionId)}/answers`);
 
+export const createAnswer = (questionId, body) => request(`/questions/${encodeURIComponent(questionId)}/answers`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ body }),
+});
+
+export const resolveQuestion = (questionId) => request(`/questions/${encodeURIComponent(questionId)}/resolve`, {
+  method: 'PATCH',
+});
+
 export const createQuestion = (groupId, body) => request(`/groups/${encodeURIComponent(groupId)}/questions`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
