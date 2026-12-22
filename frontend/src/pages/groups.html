@@ -118,6 +118,49 @@
       </form>
       <p class="group-dialog__success" id="group-dialog-success" role="status" hidden></p>
     </dialog>
+    <dialog class="members-dialog" id="members-dialog" aria-labelledby="members-dialog-title">
+      <header class="members-dialog__header">
+        <div>
+          <p class="group-dialog__eyebrow">Участники группы</p>
+          <h2 id="members-dialog-title">Управление участниками</h2>
+          <p class="members-dialog__group-name" id="members-dialog-group-name"></p>
+        </div>
+        <button class="group-dialog__close" id="close-members-dialog" type="button" aria-label="Закрыть">×</button>
+      </header>
+
+      <section class="members-invite" aria-labelledby="members-invite-title">
+        <div>
+          <h3 id="members-invite-title">Код приглашения</h3>
+          <p>Поделитесь кодом, чтобы пригласить участника в группу.</p>
+        </div>
+        <div class="members-invite__code-row">
+          <code class="members-invite__code" id="members-invite-code">—</code>
+          <button class="groups-secondary-button" id="copy-invite-code" type="button">Копировать</button>
+        </div>
+        <p class="members-dialog__feedback" id="members-dialog-feedback" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <section class="members-section" aria-labelledby="members-list-title">
+        <header class="members-section__header">
+          <h3 id="members-list-title">Состав группы</h3>
+          <span class="members-section__count" id="members-count"></span>
+        </header>
+        <div class="members-status" id="members-status" role="status" aria-live="polite" aria-busy="true">
+          <p>Загружаем участников…</p>
+        </div>
+        <ul class="members-list" id="members-list" aria-label="Участники группы" hidden></ul>
+      </section>
+
+      <section class="member-confirmation" id="member-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="member-confirmation-title" hidden>
+        <h3 id="member-confirmation-title">Удалить участника?</h3>
+        <p id="member-confirmation-message"></p>
+        <p class="member-confirmation__error" id="member-confirmation-error" role="alert" hidden></p>
+        <div class="member-confirmation__actions">
+          <button class="groups-secondary-button" id="cancel-member-removal" type="button">Отмена</button>
+          <button class="btn btn-danger" id="confirm-member-removal" type="button">Удалить</button>
+        </div>
+      </section>
+    </dialog>
     <script type="module" src="/src/pages/groups.js"></script>
   </body>
 </html>
