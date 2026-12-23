@@ -46,8 +46,8 @@
         </section>
 
         <nav class="group-tabs" aria-label="Разделы группы">
-          <a href="#questions" aria-current="page">Вопросы</a>
-          <a href="/src/pages/groups.html#materials">Материалы</a>
+          <a href="#questions" data-group-tab="questions" aria-current="page">Вопросы</a>
+          <a href="#materials" data-group-tab="materials">Материалы</a>
           <a href="/src/pages/groups.html#meetings">Встречи</a>
         </nav>
 
@@ -71,6 +71,31 @@
           </div>
           <div class="question-list" id="question-list" aria-label="Список вопросов" hidden></div>
           <button class="groups-secondary-button question-load-more" id="question-load-more" type="button" hidden>Показать ещё</button>
+        </section>
+
+        <section class="group-materials" id="materials" aria-labelledby="materials-title" hidden>
+          <header class="group-materials__header">
+            <div>
+              <h2 id="materials-title">Материалы</h2>
+              <p>Файлы, которыми делятся участники группы.</p>
+            </div>
+          </header>
+
+          <div class="material-dropzone" id="material-dropzone" aria-label="Зона загрузки файла">
+            <span class="material-dropzone__icon" aria-hidden="true">↑</span>
+            <p class="material-dropzone__title">Перетащите файл сюда</p>
+            <p class="material-dropzone__hint">PDF, DOCX, PPTX, PNG или JPG · до 10 МиБ</p>
+            <button class="btn btn-primary" id="material-choose" type="button">Выбрать файл</button>
+            <input id="material-file-input" type="file" accept=".pdf,.docx,.pptx,.png,.jpg" hidden />
+            <progress class="material-upload__progress" id="material-progress" max="100" value="0" hidden aria-label="Ход загрузки файла"></progress>
+            <p class="material-upload__status" id="material-upload-status" role="status" aria-live="polite" hidden></p>
+          </div>
+
+          <p class="material-feedback" id="material-feedback" role="alert" hidden></p>
+          <div class="material-status" id="material-status" role="status" aria-live="polite" aria-busy="true">
+            <p>Загружаем материалы…</p>
+          </div>
+          <div class="material-list" id="material-list" aria-label="Файлы группы" hidden></div>
         </section>
       </main>
     </div>

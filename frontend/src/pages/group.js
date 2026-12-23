@@ -2,6 +2,7 @@ import { createQuestionItem } from '../components/question-item.js';
 import { getCurrentUser } from '../utils/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
 import { createQuestion, getGroup, getQuestionAnswers, getQuestions } from '../utils/questions-api.js';
+import { downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../utils/materials-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!isAuthenticated()) {
@@ -18,6 +19,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const questionList = document.getElementById('question-list');
   const loadMoreButton = document.getElementById('question-load-more');
   const filters = [...document.querySelectorAll('[data-question-status]')];
+  const groupTabs = [...document.querySelectorAll('[data-group-tab]')];
+  const questionsSection = document.getElementById('questions');
+  const materialsSection = document.getElementById('materials');
+  const materialDropzone = document.getElementById('material-dropzone');
+  const materialChooseButton = document.getElementById('material-choose');
+  const materialFileInput = document.getElementById('material-file-input');
+  const materialProgress = document.getElementById('material-progress');
+  const materialUploadStatus = document.getElementById('material-upload-status');
+  const materialFeedback = document.getElementById('material-feedback');
+  const materialStatus = document.getElementById('material-status');
+  const materialList = document.getElementById('material-list');
   const dialog = document.getElementById('question-dialog');
   const form = document.getElementById('question-form');
   const bodyField = document.getElementById('question-body');
@@ -31,6 +43,205 @@ document.addEventListener('DOMContentLoaded', () => {
   let hasMore = false;
   let renderedQuestions = [];
   let questionLoadSequence = 0;
+  let materialLoadSequence = 0;
+  let materialUploadInProgress = false;
+
+  const maxMaterialBytes = 10 * 1024 * 1024;
+  const allowedMaterialTypes = new Set(['pdf', 'docx', 'pptx', 'png', 'jpg']);
+
+  function materialExtension(name) {
+    return name.split('.').pop()?.toLowerCase() || '';
+  }
+
+  function materialType(name) {
+    const extension = materialExtension(name);
+    if (extension === 'pdf') return { label: 'PDF', className: 'pdf' };
+    if (extension === 'docx') return { label: 'DOCX', className: 'docx' };
+    if (extension === 'pptx') return { label: 'PPTX', className: 'pptx' };
+    if (extension === 'png' || extension === 'jpg') return { label: 'IMG', className: 'image' };
+    return { label: 'FILE', className: 'file' };
+  }
+
+  function formatMaterialSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return 'Размер неизвестен';
+    if (bytes < 1024) return `${bytes} Б`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} КБ`;
+    return `${(bytes / (1024 * 1024)).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} МБ`;
+  }
+
+  function formatMaterialDate(value) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? 'Дата не указана'
+      : new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  }
+
+  function showMaterialStatus(message, { error = false, retry = false } = {}) {
+    materialStatus.replaceChildren();
+    materialStatus.hidden = false;
+    materialStatus.className = `material-status${error ? ' material-status--error' : ''}`;
+    materialStatus.setAttribute('aria-busy', 'false');
+    const text = document.createElement('p');
+    text.textContent = message;
+    materialStatus.append(text);
+    if (retry) {
+      const button = document.createElement('button');
+      button.className = 'groups-secondary-button';
+      button.type = 'button';
+      button.textContent = 'Повторить';
+      button.addEventListener('click', loadMaterials);
+      materialStatus.append(button);
+    }
+  }
+
+  function createMaterialCard(material) {
+    const card = document.createElement('article');
+    card.className = 'material-card';
+
+    const type = materialType(material.original_name);
+    const icon = document.createElement('span');
+    icon.className = `material-card__icon material-card__icon--${type.className}`;
+    icon.setAttribute('aria-label', type.label);
+    icon.textContent = type.label;
+
+    const content = document.createElement('div');
+    content.className = 'material-card__content';
+    const name = document.createElement('h3');
+    name.className = 'material-card__name';
+    name.textContent = material.original_name;
+    const meta = document.createElement('div');
+    meta.className = 'material-card__meta';
+    const size = document.createElement('span');
+    size.textContent = formatMaterialSize(material.size_bytes);
+    const author = document.createElement('span');
+    author.textContent = material.author_name || `Автор #${material.author_id}`;
+    const date = document.createElement('time');
+    date.dateTime = material.created_at || '';
+    date.textContent = formatMaterialDate(material.created_at);
+    meta.append(size, author, date);
+    content.append(name, meta);
+
+    const downloadButton = document.createElement('button');
+    downloadButton.className = 'groups-secondary-button material-card__download';
+    downloadButton.type = 'button';
+    downloadButton.textContent = 'Скачать';
+    downloadButton.addEventListener('click', () => downloadFile(material, downloadButton));
+
+    card.append(icon, content, downloadButton);
+    return card;
+  }
+
+  async function loadMaterials() {
+    const sequence = ++materialLoadSequence;
+    materialList.hidden = true;
+    materialList.replaceChildren();
+    materialStatus.hidden = false;
+    materialStatus.className = 'material-status';
+    materialStatus.setAttribute('aria-busy', 'true');
+    materialStatus.textContent = 'Загружаем материалы…';
+    try {
+      const result = await getGroupMaterials(groupId);
+      if (sequence !== materialLoadSequence) return false;
+      if (!Array.isArray(result)) throw new Error('Сервер вернул некорректный список файлов.');
+      if (result.length === 0) {
+        showMaterialStatus('В этой группе пока нет материалов. Загрузите первый файл.');
+      } else {
+        result.forEach((material) => materialList.append(createMaterialCard(material)));
+        materialStatus.hidden = true;
+        materialList.hidden = false;
+      }
+      return true;
+    } catch (error) {
+      if (sequence !== materialLoadSequence) return false;
+      showMaterialStatus(readableError(error, 'Не удалось загрузить список материалов.'), { error: true, retry: true });
+      return false;
+    }
+  }
+
+  function setMaterialFeedback(message, { error = false } = {}) {
+    materialFeedback.textContent = message;
+    materialFeedback.classList.toggle('material-feedback--error', error);
+    materialFeedback.hidden = !message;
+  }
+
+  async function uploadFile(file) {
+    if (!file || materialUploadInProgress) return;
+    const extension = materialExtension(file.name);
+    if (!allowedMaterialTypes.has(extension)) {
+      materialUploadStatus.textContent = 'Допустимы файлы PDF, DOCX, PPTX, PNG и JPG.';
+      materialUploadStatus.hidden = false;
+      return;
+    }
+    if (file.size > maxMaterialBytes) {
+      materialUploadStatus.textContent = 'Размер файла не должен превышать 10 МиБ.';
+      materialUploadStatus.hidden = false;
+      return;
+    }
+
+    materialUploadInProgress = true;
+    setMaterialFeedback('');
+    materialProgress.value = 0;
+    materialProgress.hidden = false;
+    materialUploadStatus.textContent = 'Подготавливаем файл…';
+    materialUploadStatus.hidden = false;
+    materialDropzone.classList.add('material-dropzone--uploading');
+    materialChooseButton.disabled = true;
+    try {
+      await uploadGroupMaterial(groupId, file, (percent) => {
+        materialProgress.value = percent;
+        materialUploadStatus.textContent = `Загружаем файл… ${percent}%`;
+      });
+      materialProgress.value = 100;
+      materialUploadStatus.textContent = 'Файл загружен. Обновляем список…';
+      const loaded = await loadMaterials();
+      materialUploadStatus.textContent = loaded ? 'Файл загружен и добавлен в список.' : 'Файл загружен, но список не обновился. Попробуйте обновить список.';
+      materialProgress.hidden = true;
+    } catch (error) {
+      materialUploadStatus.textContent = readableError(error, 'Не удалось загрузить файл. Попробуйте ещё раз.');
+      materialProgress.hidden = true;
+    } finally {
+      materialFileInput.value = '';
+      materialDropzone.classList.remove('material-dropzone--uploading');
+      materialChooseButton.disabled = false;
+      materialUploadInProgress = false;
+    }
+  }
+
+  async function downloadFile(material, button) {
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Скачиваем…';
+    setMaterialFeedback('');
+    try {
+      const blob = await downloadMaterial(material.id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = material.original_name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setMaterialFeedback(readableError(error, 'Не удалось скачать файл.'), { error: true });
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+
+  function activateGroupTab() {
+    const activeTab = window.location.hash === '#materials' ? 'materials' : 'questions';
+    const showMaterials = activeTab === 'materials';
+    questionsSection.hidden = showMaterials;
+    materialsSection.hidden = !showMaterials;
+    groupTabs.forEach((tab) => {
+      if (tab.dataset.groupTab === activeTab) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    });
+    if (showMaterials) loadMaterials();
+    else loadQuestions();
+  }
 
   function readableError(error, fallback) {
     if (error instanceof TypeError || error?.message === 'Failed to fetch') {
@@ -174,7 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
       groupDescription.textContent = group.description || 'Описание для этой группы пока не добавлено.';
       groupMembers.textContent = formatMemberCount(group.member_count);
       document.title = `${group.name} · StudyBuddy`;
-      await loadQuestions();
+      activateGroupTab();
     } catch (error) {
       groupName.textContent = 'Не удалось открыть группу';
       groupBreadcrumbName.textContent = 'Ошибка загрузки';
@@ -198,6 +409,25 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   loadMoreButton.addEventListener('click', () => loadQuestions({ append: true }));
+  window.addEventListener('hashchange', activateGroupTab);
+  materialChooseButton.addEventListener('click', () => materialFileInput.click());
+  materialFileInput.addEventListener('change', () => uploadFile(materialFileInput.files?.[0]));
+  materialDropzone.addEventListener('dragenter', (event) => {
+    event.preventDefault();
+    if (!materialUploadInProgress) materialDropzone.classList.add('material-dropzone--active');
+  });
+  materialDropzone.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    if (!materialUploadInProgress) event.dataTransfer.dropEffect = 'copy';
+  });
+  materialDropzone.addEventListener('dragleave', (event) => {
+    if (!materialDropzone.contains(event.relatedTarget)) materialDropzone.classList.remove('material-dropzone--active');
+  });
+  materialDropzone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    materialDropzone.classList.remove('material-dropzone--active');
+    uploadFile(event.dataTransfer.files?.[0]);
+  });
   document.getElementById('ask-question').addEventListener('click', () => {
     form.reset();
     formError.hidden = true;
