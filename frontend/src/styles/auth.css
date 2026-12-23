@@ -16,6 +16,7 @@
 /* Контейнер страницы авторизации */
 .auth-container {
   max-width: 420px;
+  width: 100%;
   margin: 0 auto;
   padding: var(--space-40) var(--space-20);
   display: flex;
@@ -46,6 +47,8 @@
 
 /* Input — высота 44, radius 10, обводка border-strong */
 .form-group input {
+  width: 100%;
+  min-width: 0;
   height: 44px;
   padding: 0 var(--space-14);
   font-family: var(--font-family);
@@ -81,6 +84,7 @@
   font-size: var(--fs-caption);
   color: var(--color-rust);
   min-height: 18px; /* не прыгает верстка, когда ошибки нет */
+  overflow-wrap: anywhere;
 }
 
 /* Общая ошибка формы (401 «неверный email или пароль» и т.п.) */
@@ -139,6 +143,19 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+@media (max-width: 480px) {
+  .auth-container {
+    min-height: 100vh;
+    justify-content: center;
+    padding: var(--space-24) var(--space-20);
+  }
+
+  .auth-container h1 { font-size: 28px; }
+  .auth-container form button[type='submit'] { width: 100%; min-height: 48px; }
+  .form-group input { min-height: 48px; }
+  .auth-footer { text-wrap: pretty; }
 }
 
 /* Ссылки внизу страницы */

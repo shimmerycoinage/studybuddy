@@ -1,5 +1,6 @@
 import { createGroup, getCurrentUser, getMyGroups, joinGroup } from '../utils/groups-api.js';
 import { isAuthenticated, logout, requireAuth } from '../utils/auth.js';
+import { getGroupDetails, getGroupMembers, removeGroupMember } from '../utils/group-members-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!isAuthenticated()) {
@@ -21,6 +22,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const createForm = document.getElementById('create-group-form');
   const joinForm = document.getElementById('join-group-form');
   const dialogSuccess = document.getElementById('group-dialog-success');
+  const membersDialog = document.getElementById('members-dialog');
+  const membersDialogGroupName = document.getElementById('members-dialog-group-name');
+  const membersInviteCode = document.getElementById('members-invite-code');
+  const copyInviteCodeButton = document.getElementById('copy-invite-code');
+  const membersDialogFeedback = document.getElementById('members-dialog-feedback');
+  const membersCount = document.getElementById('members-count');
+  const membersStatus = document.getElementById('members-status');
+  const membersList = document.getElementById('members-list');
+  const memberConfirmation = document.getElementById('member-confirmation');
+  const memberConfirmationMessage = document.getElementById('member-confirmation-message');
+  const memberConfirmationError = document.getElementById('member-confirmation-error');
+  const confirmMemberRemovalButton = document.getElementById('confirm-member-removal');
 
   const sections = {
     groups: { title: 'Мои группы', description: 'Учитесь вместе и планируйте занятия' },
@@ -29,6 +42,12 @@ document.addEventListener('DOMContentLoaded', () => {
     meetings: { title: 'Встречи', description: 'Планируйте совместные занятия' },
     assistant: { title: 'Ассистент', description: 'Помощь в учёбе' },
   };
+
+  let signedInUser = null;
+  let activeManagedGroup = null;
+  let activeGroupRole = 'member';
+  let memberRequestSequence = 0;
+  let pendingRemoval = null;
 
   document.getElementById('logout-btn').addEventListener('click', logout);
 
@@ -158,7 +177,150 @@ document.addEventListener('DOMContentLoaded', () => {
     meetingText.textContent = 'Расписание встреч пока недоступно';
     meeting.append(meetingMark, meetingText);
     card.append(meeting);
+
+    const manageMembersButton = document.createElement('button');
+    manageMembersButton.className = 'groups-secondary-button group-card__manage';
+    manageMembersButton.type = 'button';
+    manageMembersButton.textContent = 'Участники';
+    manageMembersButton.setAttribute('aria-label', `Открыть участников группы «${group.name}»`);
+    manageMembersButton.addEventListener('click', () => openMembersDialog(group));
+    card.append(manageMembersButton);
     return card;
+  }
+
+  function showMembersStatus(message, { error = false, retry = false } = {}) {
+    membersStatus.replaceChildren();
+    membersStatus.className = `members-status${error ? ' members-status--error' : ''}`;
+    membersStatus.setAttribute('aria-busy', 'false');
+    membersStatus.hidden = false;
+    const text = document.createElement('p');
+    text.textContent = message;
+    membersStatus.append(text);
+    if (retry) {
+      const button = document.createElement('button');
+      button.className = 'groups-secondary-button';
+      button.type = 'button';
+      button.textContent = 'Повторить';
+      button.addEventListener('click', loadManagedGroup);
+      membersStatus.append(button);
+    }
+  }
+
+  function renderMembers(members, groupDetails) {
+    membersList.replaceChildren();
+    membersCount.textContent = memberLabel(members.length);
+    members.forEach((member) => {
+      const row = document.createElement('li');
+      row.className = 'member-row';
+
+      const displayName = member.name?.trim() || `Участник #${member.user_id}`;
+      const avatar = document.createElement('span');
+      avatar.className = 'member-row__avatar';
+      avatar.textContent = initials(member.name);
+      avatar.setAttribute('aria-hidden', 'true');
+
+      const identity = document.createElement('div');
+      identity.className = 'member-row__identity';
+      const name = document.createElement('p');
+      name.className = 'member-row__name';
+      name.textContent = member.user_id === signedInUser?.id ? `${displayName} (вы)` : displayName;
+      const role = document.createElement('span');
+      role.className = `member-row__role${member.role === 'owner' ? ' member-row__role--owner' : ''}`;
+      role.textContent = member.role === 'owner' ? 'Владелец' : 'Участник';
+      identity.append(name, role);
+
+      row.append(avatar, identity);
+      if (groupDetails.my_role === 'owner' && member.role !== 'owner' && member.user_id !== signedInUser?.id) {
+        const removeButton = document.createElement('button');
+        removeButton.className = 'member-row__remove';
+        removeButton.type = 'button';
+        removeButton.textContent = 'Удалить';
+        removeButton.setAttribute('aria-label', `Удалить участника ${displayName}`);
+        removeButton.addEventListener('click', () => openMemberConfirmation(member));
+        row.append(removeButton);
+      }
+      membersList.append(row);
+    });
+    membersStatus.hidden = true;
+    membersList.hidden = false;
+  }
+
+  async function loadManagedGroup() {
+    if (!activeManagedGroup) return false;
+    const sequence = ++memberRequestSequence;
+    membersList.hidden = true;
+    membersStatus.hidden = false;
+    membersStatus.className = 'members-status';
+    membersStatus.setAttribute('aria-busy', 'true');
+    membersStatus.textContent = 'Загружаем участников…';
+    copyInviteCodeButton.disabled = true;
+    membersDialogFeedback.hidden = true;
+    try {
+      const [groupDetails, members, user] = await Promise.all([
+        getGroupDetails(activeManagedGroup.id),
+        getGroupMembers(activeManagedGroup.id),
+        getCurrentUser().catch(() => signedInUser),
+      ]);
+      if (sequence !== memberRequestSequence) return false;
+      if (!Array.isArray(members)) throw new Error('Сервер вернул некорректный список участников.');
+      signedInUser = user || signedInUser;
+      activeGroupRole = groupDetails.my_role;
+      membersDialogGroupName.textContent = groupDetails.name;
+      membersInviteCode.textContent = groupDetails.invite_code || 'Код приглашения недоступен';
+      copyInviteCodeButton.disabled = !groupDetails.invite_code;
+      copyInviteCodeButton.hidden = !groupDetails.invite_code;
+      renderMembers(members, groupDetails);
+      return true;
+    } catch (error) {
+      if (sequence !== memberRequestSequence) return false;
+      copyInviteCodeButton.disabled = true;
+      showMembersStatus(error.message || 'Не удалось загрузить участников группы.', { error: true, retry: true });
+      return false;
+    }
+  }
+
+  function openMembersDialog(group) {
+    activeManagedGroup = group;
+    activeGroupRole = 'member';
+    pendingRemoval = null;
+    memberConfirmation.hidden = true;
+    membersDialogGroupName.textContent = group.name;
+    membersInviteCode.textContent = 'Загружаем…';
+    copyInviteCodeButton.hidden = false;
+    membersDialog.showModal();
+    loadManagedGroup();
+  }
+
+  function openMemberConfirmation(member) {
+    pendingRemoval = member;
+    const name = member.name?.trim() || `Участник #${member.user_id}`;
+    memberConfirmationMessage.textContent = `Удалить ${name} из группы «${membersDialogGroupName.textContent}»? Участник потеряет доступ к материалам и обсуждениям группы.`;
+    memberConfirmationError.hidden = true;
+    memberConfirmation.hidden = false;
+    document.getElementById('cancel-member-removal').focus();
+  }
+
+  async function confirmMemberRemoval() {
+    if (!pendingRemoval || activeGroupRole !== 'owner') return;
+    confirmMemberRemovalButton.disabled = true;
+    confirmMemberRemovalButton.textContent = 'Удаляем…';
+    memberConfirmationError.hidden = true;
+    try {
+      await removeGroupMember(activeManagedGroup.id, pendingRemoval.user_id);
+      pendingRemoval = null;
+      memberConfirmation.hidden = true;
+      await loadManagedGroup();
+      await loadGroups();
+      membersDialogFeedback.textContent = 'Участник удалён из группы.';
+      membersDialogFeedback.classList.remove('members-dialog__feedback--error');
+      membersDialogFeedback.hidden = false;
+    } catch (error) {
+      memberConfirmationError.textContent = error.message || 'Не удалось удалить участника.';
+      memberConfirmationError.hidden = false;
+    } finally {
+      confirmMemberRemovalButton.disabled = false;
+      confirmMemberRemovalButton.textContent = 'Удалить';
+    }
   }
 
   function makeAddGroupCard() {
@@ -247,20 +409,37 @@ document.addEventListener('DOMContentLoaded', () => {
         getMyGroups(),
         getCurrentUser().catch(() => null),
       ]);
+      signedInUser = currentUser;
       if (!Array.isArray(groups)) throw new Error('Сервер вернул некорректный список групп.');
       groupsGrid.replaceChildren();
       statusRegion.setAttribute('aria-busy', 'false');
       if (groups.length === 0) {
         showEmpty();
-        return;
+        return true;
       }
       groups.forEach((group) => groupsGrid.append(makeGroupCard(group, currentUser)));
       groupsGrid.append(makeAddGroupCard());
       statusRegion.hidden = true;
       groupsGrid.hidden = false;
+      return true;
     } catch (error) {
       showError(error);
+      return false;
     }
+  }
+
+  function resetGroupDialog() {
+    createForm.reset();
+    joinForm.reset();
+    [document.getElementById('create-group-error'), document.getElementById('join-group-error')].forEach((error) => {
+      error.hidden = true;
+      error.textContent = '';
+    });
+    dialogSuccess.hidden = true;
+    dialogSuccess.textContent = '';
+    createForm.hidden = true;
+    joinForm.hidden = true;
+    dialogChoices.hidden = false;
   }
 
   function setDialogMode(mode) {
@@ -273,6 +452,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function openGroupDialog(mode = null) {
+    resetGroupDialog();
     dialogChoices.hidden = false;
     createForm.hidden = true;
     joinForm.hidden = true;
@@ -284,12 +464,43 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   document.getElementById('create-group-top').addEventListener('click', () => openGroupDialog('create'));
+  document.getElementById('close-members-dialog').addEventListener('click', () => membersDialog.close());
+  document.getElementById('cancel-member-removal').addEventListener('click', () => {
+    pendingRemoval = null;
+    memberConfirmation.hidden = true;
+  });
+  confirmMemberRemovalButton.addEventListener('click', confirmMemberRemoval);
+  membersDialog.addEventListener('click', (event) => {
+    if (event.target === membersDialog) membersDialog.close();
+  });
+  membersDialog.addEventListener('close', () => {
+    pendingRemoval = null;
+    memberConfirmation.hidden = true;
+  });
+  copyInviteCodeButton.addEventListener('click', async () => {
+    const inviteCode = membersInviteCode.textContent.trim();
+    if (!inviteCode || inviteCode === '—' || inviteCode === 'Код приглашения недоступен') return;
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+      membersDialogFeedback.textContent = 'Код приглашения скопирован.';
+      membersDialogFeedback.classList.remove('members-dialog__feedback--error');
+      membersDialogFeedback.hidden = false;
+    } catch {
+      membersDialogFeedback.textContent = 'Не удалось скопировать код. Выделите его и скопируйте вручную.';
+      membersDialogFeedback.classList.add('members-dialog__feedback--error');
+      membersDialogFeedback.hidden = false;
+    }
+  });
   document.querySelector('[data-assistant-link]').addEventListener('click', (event) => {
     event.preventDefault();
     document.querySelector('[data-section="assistant"]').click();
   });
 
   document.getElementById('close-group-dialog').addEventListener('click', () => dialog.close());
+  document.querySelectorAll('[data-dialog-cancel]').forEach((button) => {
+    button.addEventListener('click', () => dialog.close());
+  });
+  dialog.addEventListener('close', resetGroupDialog);
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) dialog.close();
   });
@@ -300,6 +511,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.querySelectorAll('[data-dialog-back]').forEach((button) => {
     button.addEventListener('click', () => {
+      createForm.reset();
+      joinForm.reset();
+      document.getElementById('create-group-error').hidden = true;
+      document.getElementById('join-group-error').hidden = true;
       createForm.hidden = true;
       joinForm.hidden = true;
       dialogChoices.hidden = false;
@@ -316,11 +531,14 @@ document.addEventListener('DOMContentLoaded', () => {
     errorElement.hidden = true;
     try {
       const result = await action(new FormData(form));
-      await loadGroups();
+      const refreshed = await loadGroups();
       dialogSuccess.textContent = result?.invite_code
         ? `Группа создана. Код приглашения: ${result.invite_code}`
         : 'Готово! Список групп обновлён.';
       dialogSuccess.hidden = false;
+      if (!refreshed) {
+        dialogSuccess.textContent += ' Не удалось обновить список групп. Повторите загрузку на странице.';
+      }
       form.reset();
     } catch (error) {
       errorElement.textContent = error.message || 'Не удалось выполнить действие. Попробуйте ещё раз.';
@@ -333,6 +551,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   createForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    const nameInput = createForm.elements.namedItem('name');
+    nameInput.value = nameInput.value.trim();
+    if (!nameInput.value) {
+      nameInput.setCustomValidity('Введите название группы.');
+      nameInput.reportValidity();
+      nameInput.setCustomValidity('');
+      return;
+    }
     submitGroupAction(createForm, document.getElementById('create-group-error'), (formData) => createGroup({
       name: String(formData.get('name')).trim(),
       description: String(formData.get('description') || '').trim(),
@@ -341,6 +567,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   joinForm.addEventListener('submit', (event) => {
     event.preventDefault();
+    const inviteCodeInput = joinForm.elements.namedItem('invite_code');
+    inviteCodeInput.value = inviteCodeInput.value.trim();
+    if (!inviteCodeInput.value) {
+      inviteCodeInput.setCustomValidity('Введите код приглашения.');
+      inviteCodeInput.reportValidity();
+      inviteCodeInput.setCustomValidity('');
+      return;
+    }
     submitGroupAction(joinForm, document.getElementById('join-group-error'), (formData) => joinGroup(
       String(formData.get('invite_code')).trim(),
     ));
