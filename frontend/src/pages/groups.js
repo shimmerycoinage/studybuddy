@@ -109,7 +109,11 @@ document.addEventListener('DOMContentLoaded', () => {
     mark.textContent = initials(group.name);
     const titleElement = document.createElement('h2');
     titleElement.className = 'group-card__title';
-    titleElement.textContent = group.name;
+    const groupLink = document.createElement('a');
+    groupLink.className = 'group-card__link';
+    groupLink.href = `/src/pages/group.html?id=${encodeURIComponent(group.id)}`;
+    groupLink.textContent = group.name;
+    titleElement.append(groupLink);
     top.append(mark, titleElement);
     card.append(top);
 

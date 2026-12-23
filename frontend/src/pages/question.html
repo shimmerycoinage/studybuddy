@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Вопрос · StudyBuddy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles/style.css" />
+    <link rel="stylesheet" href="/src/styles/auth.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/groups.css" />
+    <link rel="stylesheet" href="/src/styles/group.css" />
+    <link rel="stylesheet" href="/src/styles/question.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Основная навигация">
+        <a class="sidebar__logo" href="/src/pages/groups.html" aria-label="StudyBuddy — главная"><span>Study</span><span class="sidebar__logo-accent">Buddy</span></a>
+        <nav class="sidebar__nav" aria-label="Разделы StudyBuddy">
+          <a class="sidebar__item" href="/src/pages/groups.html#groups" aria-current="page">Мои группы</a>
+          <a class="sidebar__item" href="/src/pages/groups.html#materials">Материалы</a>
+          <a class="sidebar__item" href="/src/pages/groups.html#questions">Вопросы</a>
+          <a class="sidebar__item" href="/src/pages/groups.html#meetings">Встречи</a>
+          <a class="sidebar__item" href="/src/pages/groups.html#assistant">Ассистент</a>
+        </nav>
+      </aside>
+      <main class="page-main question-page">
+        <nav class="group-breadcrumb" aria-label="Навигационная цепочка">
+          <a href="/src/pages/groups.html">Мои группы</a><span aria-hidden="true">/</span>
+          <a id="question-group-link" href="/src/pages/group.html">Группа</a><span aria-hidden="true">/</span><span>Вопрос</span>
+        </nav>
+        <a class="question-back groups-secondary-button" id="question-back" href="/src/pages/group.html">← К вопросам группы</a>
+        <div class="question-page__status question-page__status--loading" id="question-page-status" role="status" aria-live="polite" aria-busy="true"><p>Загружаем вопрос…</p></div>
+        <article class="question-detail" id="question-detail" hidden>
+          <header class="question-detail__header">
+            <div class="question-detail__meta"><span id="question-author"></span><time id="question-date"></time></div>
+            <span class="question-detail__badge" id="question-state"></span>
+          </header>
+          <h1 class="question-detail__title">Вопрос</h1>
+          <p class="question-detail__body" id="question-body"></p>
+          <div class="question-detail__actions"><button class="btn btn-primary" id="resolve-question" type="button" hidden>Отметить решённым</button></div>
+        </article>
+        <section class="question-answers" id="answers-section" aria-labelledby="answers-title" hidden>
+          <header class="question-answers__heading"><h2 id="answers-title">Ответы</h2><span id="answer-count"></span></header>
+          <div class="question-answers__list" id="answers-list"></div>
+          <form class="answer-form" id="answer-form" novalidate>
+            <label for="answer-body">Ваш ответ</label>
+            <textarea id="answer-body" name="body" rows="4" maxlength="5000" required placeholder="Напишите ответ"></textarea>
+            <p class="answer-form__error" id="answer-error" role="alert" hidden></p>
+            <button class="btn btn-primary" id="answer-submit" type="submit">Отправить ответ</button>
+          </form>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/pages/question.js"></script>
+  </body>
+</html>
