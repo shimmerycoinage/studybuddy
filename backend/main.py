@@ -4,7 +4,7 @@ from jwt.exceptions import InvalidTokenError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert
 from database import SessionLocal, engine, get_db
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session, aliased
 from schema import (
     TokenResponse,
@@ -25,8 +25,21 @@ from schema import (
     MaterialListItem,
     NoteCreate,
     NoteRead,
+    MeetingCreate,
+    MeetingRead,
+    MeetingListItem,
 )
-from models import Answer, Group, GroupMembership, Material, Note, Question, User
+from models import (
+    Answer,
+    Group,
+    GroupMembership,
+    Material,
+    Meeting,
+    MeetingAttendee,
+    Note,
+    Question,
+    User,
+)
 from security import create_access_token, hash_password, read_access_token, verify_password
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -818,3 +831,149 @@ async def note_socket(
         peers.discard(websocket)
         if not peers:
             note_clients.pop(note_id, None)
+
+@app.post("/groups/{group_id}/meetings", status_code=201, response_model=MeetingRead)
+def create_meeting(
+    group_id: int,
+    data: MeetingCreate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    group = db.get(Group, group_id, with_for_update={"read": True})
+    membership = db.get(GroupMembership, (group_id, user.id))
+
+    if group is None or membership is None:
+        raise HTTPException(status_code=404, detail="Группа не найдена")
+
+    meeting = Meeting(
+        group_id=group_id,
+        author_id=user.id,
+        title=data.title,
+        starts_at=data.starts_at,
+    )
+
+    db.add(meeting)
+    db.commit()
+    db.refresh(meeting)
+    return meeting
+
+
+def meeting_list_query():
+    return (
+        select(
+            Meeting.id,
+            Meeting.group_id,
+            Meeting.author_id,
+            Meeting.title,
+            Meeting.starts_at,
+            Meeting.created_at,
+            func.count(GroupMembership.user_id).label("attendee_count"),
+        )
+        .select_from(Meeting)
+        .outerjoin(MeetingAttendee, MeetingAttendee.meeting_id == Meeting.id)
+        .outerjoin(
+            GroupMembership,
+            (GroupMembership.group_id == Meeting.group_id)
+            & (GroupMembership.user_id == MeetingAttendee.user_id),
+        )
+        .group_by(Meeting.id)
+        .order_by(Meeting.starts_at, Meeting.id)
+    )
+
+
+@app.get("/groups/{group_id}/meetings", response_model=list[MeetingListItem])
+def list_group_meetings(
+    group_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    membership = db.get(
+        GroupMembership,
+        (group_id, user.id),
+        with_for_update={"read": True},
+    )
+
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Группа не найдена")
+
+    query = meeting_list_query().where(Meeting.group_id == group_id)
+    return db.execute(query).mappings().all()
+def get_accessible_meeting_id(meeting_id: int, user_id: int, db: Session) -> int:
+    query = (
+        select(Meeting.id)
+        .join(GroupMembership, GroupMembership.group_id == Meeting.group_id)
+        .where(
+            Meeting.id == meeting_id,
+            GroupMembership.user_id == user_id,
+        )
+        .with_for_update(read=True)
+    )
+
+    target_meeting_id = db.scalar(query)
+
+    if target_meeting_id is None:
+        raise HTTPException(status_code=404, detail="Встреча не найдена")
+
+    return target_meeting_id
+
+
+@app.post("/meetings/{meeting_id}/attendees", status_code=201)
+def attend_meeting(
+    meeting_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, int]:
+    target_meeting_id = get_accessible_meeting_id(meeting_id, user.id, db)
+
+    attend_query = (
+        insert(MeetingAttendee)
+        .values(meeting_id=target_meeting_id, user_id=user.id)
+        .on_conflict_do_nothing(index_elements=["meeting_id", "user_id"])
+        .returning(MeetingAttendee.meeting_id)
+    )
+
+    attended_meeting_id = db.scalar(attend_query)
+
+    if attended_meeting_id is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Ты уже отметил, что придёшь на встречу",
+        )
+
+    db.commit()
+    return {"meeting_id": attended_meeting_id}
+
+
+@app.get("/me/meetings/upcoming", response_model=list[MeetingListItem])
+def list_upcoming_meetings(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    my_group_ids = select(GroupMembership.group_id).where(
+        GroupMembership.user_id == user.id
+    )
+
+    query = meeting_list_query().where(
+        Meeting.group_id.in_(my_group_ids),
+        Meeting.starts_at > func.now(),
+    )
+
+    return db.execute(query).mappings().all()
+
+@app.delete("/meetings/{meeting_id}/attendees", status_code=204, response_class=Response)
+def cancel_attendance(
+    meeting_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    target_meeting_id = get_accessible_meeting_id(meeting_id, user.id, db)
+
+    delete_query = delete(MeetingAttendee).where(
+        MeetingAttendee.meeting_id == target_meeting_id,
+        MeetingAttendee.user_id == user.id,
+    )
+
+    db.execute(delete_query)
+    db.commit()
+
+    return Response(status_code=204)

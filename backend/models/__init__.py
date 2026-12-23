@@ -5,3 +5,5 @@ from .question import Question
 from .answer import Answer
 from .material import Material
 from .note import Note
+from .meeting import Meeting
+from .meeting_attendee import MeetingAttendee
