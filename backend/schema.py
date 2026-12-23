@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, AwareDatetime
 
 class UserCreate(BaseModel):
     name: str = Field(min_length=1)
@@ -104,3 +104,22 @@ class NoteRead(BaseModel):
     author_id: int
     title: str
     created_at: datetime
+
+class MeetingCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=1)
+    starts_at: AwareDatetime
+
+class MeetingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    group_id: int
+    author_id: int
+    title: str
+    starts_at: AwareDatetime
+    created_at: datetime
+
+class MeetingListItem(MeetingRead):
+    attendee_count: int
