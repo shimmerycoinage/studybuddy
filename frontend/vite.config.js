@@ -10,6 +10,7 @@ export default defineConfig({
         register: resolve(__dirname, 'src/pages/register.html'),
         groups: resolve(__dirname, 'src/pages/groups.html'),
         group: resolve(__dirname, 'src/pages/group.html'),
+        question: resolve(__dirname, 'src/pages/question.html'),
         notesDemo: resolve(__dirname, 'notes-demo.html'),
       },
     },

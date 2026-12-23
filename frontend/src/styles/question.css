@@ -1,0 +1,79 @@
+.question-page { min-width: 0; }
+.question-back { display: inline-flex; min-height: 44px; align-items: center; margin: 0 0 var(--space-20); text-decoration: none; }
+.question-page__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-20);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-16);
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+.question-page__status--loading { border-style: dashed; }
+.question-page__status--error { border-color: var(--color-rust); background: var(--color-rust-bg); color: var(--color-rust); }
+.question-page__status .groups-secondary-button { min-height: 40px; }
+.question-detail,
+.question-answers { width: min(100%, 920px); }
+.question-detail {
+  padding: var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-16);
+  background: var(--color-surface);
+}
+.question-detail__header,
+.question-detail__meta,
+.question-answers__heading,
+.answer-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-16);
+}
+.question-detail__meta,
+.answer-card__meta { color: var(--color-muted); font-size: var(--fs-secondary); }
+.question-detail__meta span,
+.answer-card__meta span { color: var(--color-ink); font-weight: var(--fw-medium); }
+.question-detail__badge {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  padding: 2px var(--space-12);
+  border-radius: var(--radius-full);
+  background: var(--color-status-unanswered-bg);
+  color: var(--color-status-unanswered-text);
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+}
+.question-detail__badge--resolved { background: var(--color-status-resolved-bg); color: var(--color-status-resolved-text); }
+.question-detail__title { margin-top: var(--space-24); font-size: var(--fs-title-editor); }
+.question-detail__body { margin-top: var(--space-12); color: var(--color-ink); font-size: var(--fs-question-title); line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
+.question-detail__actions { display: flex; justify-content: flex-end; margin-top: var(--space-24); }
+.question-detail__actions button { min-height: 44px; }
+.question-answers { margin-top: var(--space-32); }
+.question-answers__heading { margin-bottom: var(--space-16); }
+.question-answers__heading h2 { font-size: var(--fs-title-editor); }
+.question-answers__heading span { color: var(--color-muted); font-size: var(--fs-secondary); }
+.question-answers__list { display: grid; gap: var(--space-12); }
+.question-answers__empty { padding: var(--space-20); border: 1px dashed var(--color-border-dashed); border-radius: var(--radius-16); background: var(--color-surface); }
+.answer-card { padding: var(--space-20); border: 1px solid var(--color-border); border-radius: var(--radius-16); background: var(--color-surface); }
+.answer-card__body { margin-top: var(--space-12); color: var(--color-ink); line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.answer-form { display: grid; gap: var(--space-12); margin-top: var(--space-24); padding: var(--space-20); border: 1px solid var(--color-border); border-radius: var(--radius-16); background: var(--color-surface); }
+.answer-form label { color: var(--color-ink); font-weight: var(--fw-medium); }
+.answer-form textarea { width: 100%; min-width: 0; min-height: 120px; padding: var(--space-12); resize: vertical; border: 1px solid var(--color-border-strong); border-radius: var(--radius-10); background: var(--color-surface); color: var(--color-ink); font: inherit; }
+.answer-form textarea:focus-visible { outline: 3px solid var(--color-accent-ring); border-color: var(--color-accent); }
+.answer-form button { min-height: 44px; justify-self: start; }
+.answer-form__error { color: var(--color-rust); font-size: var(--fs-secondary); }
+@media (max-width: 850px) {
+  .question-detail, .question-answers { width: 100%; }
+}
+@media (max-width: 700px) {
+  .question-page { padding: var(--space-20) var(--space-16) calc(var(--space-20) + var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
+  .question-back { margin-bottom: var(--space-16); }
+  .question-detail { padding: var(--space-16); }
+  .question-detail__title, .question-answers__heading h2 { font-size: var(--fs-card-title); }
+  .question-detail__body { font-size: var(--fs-body); }
+  .question-detail__actions button, .answer-form button { width: 100%; }
+  .answer-card, .answer-form { padding: var(--space-16); }
+}
