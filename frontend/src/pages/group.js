@@ -1,8 +1,9 @@
-import { createQuestionItem } from '../components/question-item.js';
-import { getCurrentUser } from '../utils/groups-api.js';
+import { setGroupNavigation } from '../utils/group-navigation.js';
+import { mountQuestions } from '../components/discussion.jsx';
+import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
-import { createQuestion, getGroup, getQuestionAnswers, getQuestions } from '../utils/questions-api.js';
-import { downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../utils/materials-api.js';
+import { createQuestion, getGroup, getQuestionAnswers, getQuestions } from '../api/questions-api.js';
+import { downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../api/materials-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!isAuthenticated()) {
@@ -11,12 +12,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const groupId = Number(new URLSearchParams(window.location.search).get('id'));
+  setGroupNavigation(groupId);
+  document.getElementById('group-meetings').href = '/src/pages/groups.html#meetings?group=' + groupId;
   const groupName = document.getElementById('group-name');
   const groupBreadcrumbName = document.getElementById('group-breadcrumb-name');
   const groupDescription = document.getElementById('group-description');
   const groupMembers = document.getElementById('group-members');
   const questionStatus = document.getElementById('question-status');
   const questionList = document.getElementById('question-list');
+  const updateQuestions = mountQuestions(questionList);
   const loadMoreButton = document.getElementById('question-load-more');
   const filters = [...document.querySelectorAll('[data-question-status]')];
   const groupTabs = [...document.querySelectorAll('[data-group-tab]')];
@@ -97,6 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function createMaterialCard(material) {
     const card = document.createElement('article');
     card.className = 'material-card';
+    card.id = 'materials-' + material.id;
 
     const type = materialType(material.original_name);
     const icon = document.createElement('span');
@@ -149,6 +154,9 @@ document.addEventListener('DOMContentLoaded', () => {
         result.forEach((material) => materialList.append(createMaterialCard(material)));
         materialStatus.hidden = true;
         materialList.hidden = false;
+        if (/^#materials-\d+$/.test(location.hash)) {
+          document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
+        }
       }
       return true;
     } catch (error) {
@@ -231,8 +239,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function activateGroupTab() {
-    const activeTab = window.location.hash === '#materials' ? 'materials' : 'questions';
+    const activeTab = /^#materials(?:-\d+)?$/.test(location.hash) ? 'materials' : 'questions';
     const showMaterials = activeTab === 'materials';
+    document.querySelectorAll('.sidebar__item').forEach(item => {
+      if (item.hash.split('?')[0] === '#' + activeTab) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    });
     questionsSection.hidden = showMaterials;
     materialsSection.hidden = !showMaterials;
     groupTabs.forEach((tab) => {
@@ -290,10 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderQuestionList() {
-    questionList.replaceChildren();
-    renderedQuestions.forEach(({ question, answerCount }) => {
-      questionList.append(createQuestionItem(question, { answerCount, currentUser }));
-    });
+    updateQuestions(renderedQuestions, currentUser);
     questionList.hidden = false;
     questionStatus.hidden = true;
     loadMoreButton.hidden = !hasMore;
@@ -332,7 +341,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!Array.isArray(result)) throw new Error('Сервер вернул некорректный список вопросов.');
       const rows = await addAnswerCounts(result);
       if (sequence !== questionLoadSequence) return;
-      renderedQuestions = append ? [...renderedQuestions, ...rows] : rows;
+      const knownIds = new Set(renderedQuestions.map(row => row.question.id));
+      renderedQuestions = append ? [...renderedQuestions, ...rows.filter(row => !knownIds.has(row.question.id))] : rows;
       currentPage = nextPage;
       hasMore = result.length === pageSize;
       if (renderedQuestions.length === 0) {

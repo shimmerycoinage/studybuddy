@@ -103,7 +103,7 @@ form.addEventListener('submit', async (e) => {
     // Успешная регистрация (201)
     window.location.href = '/src/pages/login.html';
 
-  } catch (error) {
+  } catch {
     formError.textContent = 'Ошибка сети. Проверьте подключение к интернету.';
     formError.hidden = false;
   } finally {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,15 +11,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/styles/style.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>StudyBuddy</title>
   </head>
   <body>
-    <h1>StudyBuddy</h1>
-    <p>Главная страница (заглушка)</p>
-    <nav>
-      <a href="/src/pages/login.html">Вход</a> |
-      <a href="/src/pages/register.html">Регистрация</a> |
-      <a href="/src/pages/groups.html">Группы</a>
-    </nav>
+    <a href="/src/pages/groups.html">Открыть StudyBuddy</a>
+    <script type="module">
+      location.replace('/src/pages/groups.html');
+    </script>
   </body>
 </html>

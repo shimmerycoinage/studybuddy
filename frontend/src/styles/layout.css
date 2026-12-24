@@ -151,8 +151,8 @@
     min-width: 0;
     min-height: 56px;
     justify-content: center;
-    padding: var(--space-4) 2px;
-    font-size: 12px;
+    padding: var(--space-4) var(--space-2);
+    font-size: var(--fs-small);
     line-height: 1.2;
     text-align: center;
     white-space: normal;

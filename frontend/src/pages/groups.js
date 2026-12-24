@@ -1,6 +1,7 @@
-import { createGroup, getCurrentUser, getMyGroups, joinGroup } from '../utils/groups-api.js';
+import { mountDashboard } from '../components/dashboard.jsx';
+import { createGroup, getCurrentUser, getMyGroups, joinGroup } from '../api/groups-api.js';
 import { isAuthenticated, logout, requireAuth } from '../utils/auth.js';
-import { getGroupDetails, getGroupMembers, removeGroupMember } from '../utils/group-members-api.js';
+import { getGroupDetails, getGroupMembers, removeGroupMember } from '../api/group-members-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!isAuthenticated()) {
@@ -12,7 +13,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const title = document.getElementById('section-title');
   const description = document.getElementById('section-description');
   const groupsLayout = document.getElementById('groups-layout');
-  const sectionPlaceholder = document.getElementById('section-placeholder');
+  const dashboard = document.getElementById('dashboard');
+  const renderDashboard = mountDashboard(dashboard);
   const statusRegion = document.getElementById('groups-status');
   const groupsGrid = document.getElementById('groups-grid');
   const groupsSearch = document.getElementById('groups-search');
@@ -40,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
     materials: { title: 'Материалы', description: 'Материалы ваших учебных групп' },
     questions: { title: 'Вопросы', description: 'Обсуждайте учебные вопросы вместе' },
     meetings: { title: 'Встречи', description: 'Планируйте совместные занятия' },
-    assistant: { title: 'Ассистент', description: 'Помощь в учёбе' },
+    assistant: { title: 'Ассистент', description: 'План подготовки к занятию' },
   };
 
   let signedInUser = null;
@@ -75,27 +77,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  function showSection(sectionKey) {
-    const section = sections[sectionKey] || sections.groups;
+  let groupList = null;
+  let groupsFailed = false;
+  function showSection() {
+    const [key, search] = location.hash.slice(1).split('?');
+    const sectionKey = Object.hasOwn(sections, key) ? key : 'groups';
+    const section = sections[sectionKey];
     navItems.forEach((item) => {
       if (item.dataset.section === sectionKey) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     });
     title.textContent = section.title;
+    document.title = section.title + ' · StudyBuddy';
     description.textContent = section.description;
-    const isGroups = sectionKey === 'groups' || !sections[sectionKey];
+    const isGroups = sectionKey === 'groups';
     groupsLayout.hidden = !isGroups;
-    sectionPlaceholder.hidden = isGroups;
-    if (!isGroups) sectionPlaceholder.textContent = `Раздел «${section.title}» пока не реализован.`;
+    groupsSearch.closest('label').hidden = !isGroups;
+    document.getElementById('create-group-top').hidden = !isGroups;
+    dashboard.hidden = isGroups;
+    renderDashboard({
+      section: sectionKey, selected: new URLSearchParams(search).get('group'),
+      groups: groupList, failed: groupsFailed, retry: loadGroups,
+    });
   }
 
-  navItems.forEach((item) => {
-    item.addEventListener('click', (event) => {
-      event.preventDefault();
-      showSection(item.dataset.section);
-      window.history.replaceState(null, '', `#${item.dataset.section}`);
-    });
-  });
+  window.addEventListener('hashchange', showSection);
 
   function initials(name) {
     return String(name || '?')
@@ -178,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     meetingMark.setAttribute('aria-hidden', 'true');
     meetingMark.textContent = '◷';
     const meetingText = document.createElement('span');
-    meetingText.textContent = 'Расписание встреч пока недоступно';
+    meetingText.dataset.meetingGroup = group.id;
     meeting.append(meetingMark, meetingText);
     card.append(meeting);
 
@@ -342,7 +348,7 @@ document.addEventListener('DOMContentLoaded', () => {
     button.className = 'groups-secondary-button';
     button.type = 'button';
     button.textContent = 'Найти группу';
-    button.addEventListener('click', openGroupDialog);
+    button.addEventListener('click', () => openGroupDialog('join'));
     card.append(icon, heading, copy, button);
     return card;
   }
@@ -407,6 +413,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function loadGroups() {
+    groupList = null;
+    groupsFailed = false;
+    showSection();
     showLoading();
     try {
       const [groups, currentUser] = await Promise.all([
@@ -415,6 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ]);
       signedInUser = currentUser;
       if (!Array.isArray(groups)) throw new Error('Сервер вернул некорректный список групп.');
+      groupList = groups;
       groupsGrid.replaceChildren();
       statusRegion.setAttribute('aria-busy', 'false');
       if (groups.length === 0) {
@@ -427,8 +437,12 @@ document.addEventListener('DOMContentLoaded', () => {
       groupsGrid.hidden = false;
       return true;
     } catch (error) {
+      groupsFailed = true;
       showError(error);
       return false;
+    } finally {
+      showSection();
+      if (groupsSearch.value) groupsSearch.dispatchEvent(new Event('input'));
     }
   }
 
@@ -494,10 +508,6 @@ document.addEventListener('DOMContentLoaded', () => {
       membersDialogFeedback.classList.add('members-dialog__feedback--error');
       membersDialogFeedback.hidden = false;
     }
-  });
-  document.querySelector('[data-assistant-link]').addEventListener('click', (event) => {
-    event.preventDefault();
-    document.querySelector('[data-section="assistant"]').click();
   });
 
   document.getElementById('close-group-dialog').addEventListener('click', () => dialog.close());
@@ -584,7 +594,5 @@ document.addEventListener('DOMContentLoaded', () => {
     ));
   });
 
-  const initialSection = window.location.hash.slice(1);
-  showSection(sections[initialSection] ? initialSection : 'groups');
   loadGroups();
 });

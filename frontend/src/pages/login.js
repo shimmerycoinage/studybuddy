@@ -91,7 +91,7 @@ form.addEventListener('submit', async (e) => {
     localStorage.setItem('access_token', data.access_token);
     window.location.href = '/src/pages/groups.html';
 
-  } catch (error) {
+  } catch {
     formError.textContent = 'Ошибка сети. Проверьте подключение к интернету.';
     formError.hidden = false;
   } finally {

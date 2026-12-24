@@ -6,27 +6,15 @@
     <meta name='viewport' content='width=device-width, initial-scale=1'>
     <title>StudyBuddy UI-kit</title>
     <link href='https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap' rel='stylesheet'>
-    <link rel='stylesheet' href='/src/styles/tokens.css'>
+    <link rel='stylesheet' href='/src/styles/style.css'>
     <link rel='stylesheet' href='/src/styles/ui.css'>
-    <style>
-        body {
-            margin: 32px;
-            font-family: var(--font);
-            color: var(--ink);
-            background: var(--ground);
-        }
-
-        section {
-            display: flex;
-            gap: 16px;
-            align-items: center;
-            margin-bottom: 32px;
-        }
-    </style>
+    <link rel='stylesheet' href='/src/styles/showcase.css'>
 </head>
 
 <body>
-    <h1>UI-kit</h1>
+    <main class="showcase">
+      <header><a href="/src/pages/groups.html">StudyBuddy</a><h1>Компоненты интерфейса</h1></header>
+      <h2>Кнопки</h2>
     <section>
         <button class='btn btn--primary'>Primary</button>
         <button class='btn btn--secondary'>Secondary</button>
@@ -34,30 +22,35 @@
         <button class='btn btn--pill btn--active'>Pill active</button>
         <button class='btn btn--primary' disabled>Disabled</button>
     </section>
+    <h2>Поля ввода</h2>
     <section>
-        <label class='field'><span>Email</span><input class='input' placeholder='you@mail.com'></label>
+        <label class='field'><span>Email</span><input class='input' type='email' placeholder='you@mail.com'></label>
         <label class='field'><span>Пароль</span><input class='input input--error' type='password'
                 aria-invalid='true'><span class='field__error'>Минимум 8 символов</span></label>
     </section>
+    <h2>Аватары и статусы</h2>
     <section>
-        <span style='display: inline-flex'>
-            <span class='avatar' style='background: var(--accent); width: 32px; height: 32px'>АД</span>
-            <span class='avatar' style='background: #0B7A6B; width: 32px; height: 32px; margin-left: -8px'>ДМ</span>
+        <span class='avatar-stack'>
+            <span class='avatar'>АД</span>
+            <span class='avatar'>ДМ</span>
         </span>
         <span class='chip chip--ok'>решён</span>
         <span class='chip chip--warn'>без ответа</span>
     </section>
-    <nav class='tabs' id='tabs'>
+    <h2>Вкладки</h2>
+    <nav aria-label='Пример вкладок' class='tabs' id='tabs'>
         <button class='tab'>Лента</button>
         <button class='tab'>Материалы</button>
-        <button class='tab tab--active'>Вопросы</button>
+        <button class='tab tab--active' aria-current='page'>Вопросы</button>
         <button class='tab'>Конспекты</button>
         <button class='tab'>Встречи</button>
     </nav>
+    </main>
     <script>
         const tabs = document.querySelectorAll('#tabs .tab');
         tabs.forEach((tab) => tab.addEventListener('click', () => {
-            tabs.forEach((t) => t.classList.remove('tab--active'));
+            tabs.forEach((t) => { t.classList.remove('tab--active'); t.removeAttribute('aria-current'); });
+            tab.setAttribute('aria-current', 'page');
             tab.classList.add('tab--active');
         }));
     </script>

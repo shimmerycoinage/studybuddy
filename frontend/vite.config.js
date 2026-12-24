@@ -2,16 +2,18 @@ import { defineConfig } from 'vite';
 import { resolve } from 'path';
 
 export default defineConfig({
+  oxc: { jsx: { runtime: 'automatic' } },
   build: {
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        login: resolve(__dirname, 'src/pages/login.html'),
-        register: resolve(__dirname, 'src/pages/register.html'),
-        groups: resolve(__dirname, 'src/pages/groups.html'),
-        group: resolve(__dirname, 'src/pages/group.html'),
-        question: resolve(__dirname, 'src/pages/question.html'),
-        notesDemo: resolve(__dirname, 'notes-demo.html'),
+        ui: resolve(import.meta.dirname, 'ui.html'),
+        main: resolve(import.meta.dirname, 'index.html'),
+        login: resolve(import.meta.dirname, 'src/pages/login.html'),
+        register: resolve(import.meta.dirname, 'src/pages/register.html'),
+        groups: resolve(import.meta.dirname, 'src/pages/groups.html'),
+        group: resolve(import.meta.dirname, 'src/pages/group.html'),
+        question: resolve(import.meta.dirname, 'src/pages/question.html'),
+        notesDemo: resolve(import.meta.dirname, 'notes-demo.html'),
       },
     },
   },

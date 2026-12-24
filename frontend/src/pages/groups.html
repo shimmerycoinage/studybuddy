@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/src/styles/auth.css" />
     <link rel="stylesheet" href="/src/styles/layout.css" />
     <link rel="stylesheet" href="/src/styles/groups.css" />
+    <link rel="stylesheet" href="/src/styles/dashboard.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -59,24 +60,20 @@
                 <span class="meetings-panel__icon" aria-hidden="true">◷</span>
                 <h2 id="meetings-title">Ближайшие встречи</h2>
               </div>
-              <div class="meetings-empty" id="meetings-empty">
-                <div class="meetings-empty__illustration" aria-hidden="true">▦</div>
-                <p class="meetings-empty__title">Встреч пока нет</p>
-                <p class="meetings-empty__description">Расписание появится, когда будет доступен API встреч.</p>
-              </div>
+              <div id="next-meetings"></div>
             </aside>
             <article class="assistant-card" aria-labelledby="assistant-card-title">
               <div class="assistant-card__topline">
                 <span class="assistant-card__icon" aria-hidden="true">✦</span>
                 <span class="assistant-card__eyebrow">Помощник в учёбе</span>
               </div>
-              <h2 id="assistant-card-title">Спросить ассистента</h2>
-              <p>Разберите сложную тему или составьте план подготовки.</p>
-              <a class="assistant-card__link" href="#assistant" data-assistant-link>Задать вопрос <span aria-hidden="true">↗</span></a>
+              <h2 id="assistant-card-title">План подготовки</h2>
+              <p>Выберите тему и время. Ассистент разобьёт занятие на шаги.</p>
+              <a class="assistant-card__link" href="#assistant">Составить план <span aria-hidden="true">↗</span></a>
             </article>
           </div>
         </div>
-        <p id="section-placeholder" class="section-placeholder" hidden></p>
+        <div id="dashboard" hidden></div>
       </main>
     </div>
     <dialog class="group-dialog" id="group-dialog" aria-labelledby="group-dialog-title">

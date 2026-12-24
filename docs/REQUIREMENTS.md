@@ -2,7 +2,7 @@
 
 Источник: [Linear, команда StudyBuddy (SB)](https://linear.app/ekaterina-rogozinnikova/team/SB/projects/all). Прочитаны описания всех 29 задач из девяти разделов. Снимок на 26 октября 2026 года; текущие статусы, исполнители и обсуждения остаются в Linear.
 
-Ниже сохранены описания задач и критерии готовности. Упоминания макетов и спецификации в задачах — требования к будущей работе: по уточнению команды макетов пока нет, значения дизайн-токенов не предоставлены.
+Ниже сохранены исходные описания задач и критерии готовности. Для проверки интерфейса используйте [дизайн приложения в Linear](https://linear.app/ekaterina-rogozinnikova/document/dizajn-prilozheniya-cc2bd51feaeb) и [спецификацию](https://linear.app/ekaterina-rogozinnikova/document/klassifikaciya-dlya-frontenda-9b0da307bbc6).
 
 ## Подготовка
 

@@ -94,7 +94,7 @@
 @media (max-width: 480px) {
   .notes-demo-page { padding: var(--space-16); }
   .notes-demo-shell { gap: var(--space-16); }
-  .notes-demo-shell h1 { font-size: 26px; }
+  .notes-demo-shell h1 { font-size: var(--fs-note-title); }
   #entry-form { grid-template-columns: minmax(0, 1fr); padding: var(--space-16); }
   #entry-form label { grid-column: auto; }
   #add { width: 100%; }

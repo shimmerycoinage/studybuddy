@@ -39,7 +39,7 @@
   display: inline-flex;
   min-height: 30px;
   align-items: center;
-  padding: 2px var(--space-12);
+  padding: var(--space-2) var(--space-12);
   border-radius: var(--radius-full);
   background: var(--color-status-unanswered-bg);
   color: var(--color-status-unanswered-text);

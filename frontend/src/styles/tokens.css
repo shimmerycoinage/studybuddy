@@ -1,19 +1,105 @@
+/* SB-4 · ДИЗАЙН-ТОКЕНЫ */
 :root {
-    --ink: #151A2D;
-    --ground: #F3F5F9;
-    --surface: #FFFFFF;
-    --border: #E2E6EF;
-    --border-input: #D5DAE6;
-    --muted: #5B6379;
-    --accent: #3F3CBB;
-    --highlight: #FFD166;
-    --nav-text: #C9CEE3;
-    --nav-hover: #232948;
-    --nav-active: #2A3050;
-    --ok-bg: #CFEFE7;
-    --ok-text: #0B5C50;
-    --warn-bg: #FFE9B0;
-    --warn-text: #6B4A00;
-    --error: #B3261E;
-    --font: 'Onest', system-ui, sans-serif;
+  /* Цвета */
+  --color-ink: #151a2d;
+  --color-ground: #f3f5f9;
+  --color-surface: #ffffff;
+  --color-border: #e2e6ef;
+  --color-border-strong: #d5dae6;
+  --color-border-dashed: #aeb5c9;
+  --color-muted: #5b6379;
+  --color-accent: #3f3cbb;
+  --color-highlight: #ffd166;
+  --color-teal: #0b7a6b;
+  --color-rust: #b4472b;
+
+  /* иконки групп */
+  --color-icon-amber: var(--color-highlight);
+  --color-icon-mint: #9fd8cb;
+  --color-icon-lilac: #c9c6f5;
+
+  /* меню */
+  --color-nav-text: #c9cee3;
+  --color-nav-hover: #232948;
+  --color-nav-active: #2a3050;
+
+  /* статус «решён» */
+  --color-status-resolved-bg: #cfefe7;
+  --color-status-resolved-text: #0b5c50;
+
+  /* статус «без ответа» и выделение в конспекте */
+  --color-status-unanswered-bg: #ffe9b0;
+  --color-status-unanswered-text: #6b4a00;
+
+  /* серая кнопка панели редактора */
+  --color-tool-btn: #eef0f7;
+
+  --color-accent-hover: #33309a;
+  --color-accent-ring: rgba(63, 60, 187, 0.2);
+  --color-rust-bg: #fbe9e4;
+  --color-rust-ring: rgba(180, 71, 43, 0.2);
+
+  --color-danger-hover: #983a24;
+  --color-danger: #b3261e;
+  --color-upload-bg: #f7f7ff;
+  --color-docx-bg: #e7efff;
+  --color-docx: #2857a4;
+  --color-pptx-bg: #fff0df;
+  --color-pptx: #a64b13;
+  --color-image-bg: #dff3ee;
+  --color-shadow: rgba(21, 26, 45, 0.2);
+  --color-dialog-overlay: rgba(21, 26, 45, 0.22);
+  --color-members-overlay: rgba(21, 26, 45, 0.28);
+
+  /* Типографика */
+  --font-family: 'Onest', system-ui, -apple-system, sans-serif;
+
+  --fs-tiny: 11px;
+  --fs-small: 12px;
+  --fs-symbol: 20px;
+  --fs-note-title: 26px;
+  --fs-logo: 22px;
+  --fs-title: 32px;
+  --fs-title-editor: 28px;
+  --fs-card-title: 19px;
+  --fs-block-title: 18px;
+  --fs-question-title: 17px;
+  --fs-note-heading: 24px;
+  --fs-body: 15px;
+  --fs-secondary: 14px;
+  --fs-caption: 13px;
+  --fs-note-text: 17px;
+  --lh-note: 1.6;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* Скругления */
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-18: 18px;
+  --radius-circle: 50%;
+  --radius-full: 9999px;
+
+  /* Отступы */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-40: 40px;
 }
