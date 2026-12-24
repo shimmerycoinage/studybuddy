@@ -1,6 +1,8 @@
-import { getCurrentUser } from '../utils/groups-api.js';
+import { setGroupNavigation } from '../utils/group-navigation.js';
+import { mountAnswers } from '../components/discussion.jsx';
+import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
-import { createAnswer, getGroup, getQuestionAnswers, getQuestions, resolveQuestion } from '../utils/questions-api.js';
+import { createAnswer, getGroup, getQuestionAnswers, getQuestions, resolveQuestion } from '../api/questions-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!isAuthenticated()) {
@@ -10,11 +12,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const params = new URLSearchParams(window.location.search);
   const groupId = Number(params.get('group_id'));
+  setGroupNavigation(groupId);
   const questionId = Number(params.get('id'));
   const status = document.getElementById('question-page-status');
   const detail = document.getElementById('question-detail');
   const answersSection = document.getElementById('answers-section');
-  const answersList = document.getElementById('answers-list');
+  const updateAnswers = mountAnswers(document.getElementById('answers-list'));
   const answerCount = document.getElementById('answer-count');
   const answerForm = document.getElementById('answer-form');
   const answerBody = document.getElementById('answer-body');
@@ -50,32 +53,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderAnswers() {
-    answersList.replaceChildren();
-    answerCount.textContent = `${answers.length}`;
-    if (answers.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'question-answers__empty';
-      empty.textContent = 'Пока нет ответов. Будьте первым, кто ответит.';
-      answersList.append(empty);
-      return;
-    }
-    answers.forEach((answer) => {
-      const card = document.createElement('article');
-      card.className = 'answer-card';
-      const meta = document.createElement('div');
-      meta.className = 'answer-card__meta';
-      const author = document.createElement('span');
-      author.textContent = answer.author_name || `Автор #${answer.author_id}`;
-      const date = document.createElement('time');
-      date.dateTime = answer.created_at;
-      date.textContent = formatDate(answer.created_at);
-      const body = document.createElement('p');
-      body.className = 'answer-card__body';
-      body.textContent = answer.body;
-      meta.append(author, date);
-      card.append(meta, body);
-      answersList.append(card);
-    });
+    answerCount.textContent = String(answers.length);
+    updateAnswers(answers);
   }
 
   function renderQuestion(user) {

@@ -9,6 +9,10 @@ async function request(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+  if (response.status === 401) {
+    localStorage.removeItem('access_token');
+    window.location.replace('/src/pages/login.html');
+  }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
     const message = typeof data?.detail === 'string' ? data.detail : 'Не удалось выполнить запрос. Попробуйте ещё раз.';
@@ -32,4 +36,12 @@ export const joinGroup = (inviteCode) => request('/groups/join', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ invite_code: inviteCode }),
+});
+
+export const getUpcomingMeetings = (signal) => request('/me/meetings/upcoming', { signal });
+
+export const createMeeting = (groupId, title, startsAt) => request('/groups/' + groupId + '/meetings', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ title, starts_at: startsAt }),
 });

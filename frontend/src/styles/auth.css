@@ -152,7 +152,7 @@
     padding: var(--space-24) var(--space-20);
   }
 
-  .auth-container h1 { font-size: 28px; }
+  .auth-container h1 { font-size: var(--fs-title-editor); }
   .auth-container form button[type='submit'] { width: 100%; min-height: 48px; }
   .form-group input { min-height: 48px; }
   .auth-footer { text-wrap: pretty; }

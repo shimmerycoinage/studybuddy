@@ -1,51 +1,13 @@
-# Настройка GitHub для команды
+# Настройки GitHub для StudyBuddy
 
-Это чек-лист настройки. Выполненные действия указаны отдельно; наличие этого файла не включает настройки автоматически.
+[Репозиторий](https://github.com/shimmerycoinage/studybuddy) использует основную ветку `main`. Для неё действует [правило защиты](https://github.com/shimmerycoinage/studybuddy/rules/30423074) по [SB-2](https://linear.app/ekaterina-rogozinnikova/issue/SB-2/repozitorij-i-pravila-s).
 
-## Репозиторий создан
+## Как проверить защиту
 
-- [shimmerycoinage/studybuddy](https://github.com/shimmerycoinage/studybuddy).
-- Доступ Private, основная ветка `main`.
-- README, шаблон pull request, правила команды и структура каталогов загружены в `main`.
-- Публичность не менять автоматически: содержимое Public-репозитория доступно всем.
+1. В настройках репозитория откройте **Rules → Rulesets**.
+2. Убедитесь, что правило для `refs/heads/main` имеет статус **Active**, требует pull request и минимум одно одобрение.
+3. Откройте pull request в `main`. До одобрения другим участником GitHub должен блокировать слияние.
 
-## Участники
+Администратор управляет доступом команды в **Settings → Collaborators**. Каждый приглашённый участник принимает приглашение со своего аккаунта.
 
-Пользователь решил добавить двух коллег позже. Когда будут известны GitHub-логины: Settings → Collaborators → Add people. Приглашённые должны принять приглашения.
-
-## Защита main
-
-По задаче SB-2 нужно требовать pull request и минимум одно одобрение.
-
-На дату проверки 26 октября 2026 года защита веток доступна в публичных репозиториях GitHub Free. Для закрытого репозитория она требует GitHub Pro, Team или Enterprise. Если выбран закрытый репозиторий на Free, описанные в CONTRIBUTING правила останутся договорённостью команды; это не равно технической защите ветки.
-
-Источник: [документация GitHub о защите веток](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches).
-
-Проверка настроек этого репозитория подтвердила ограничение: GitHub показывает, что правила не будут применяться к текущему Private-репозиторию на имеющемся тарифе. Рабочая защита `main` не включена. Платный тариф не подключался; видимость Private сохранена.
-
-После первоначальной загрузки файлов, если тариф поддерживает защиту:
-
-1. Открыть Settings → Branches → Add branch protection rule.
-2. Указать `main` в Branch name pattern.
-3. Включить Require a pull request before merging.
-4. Включить Require approvals и установить 1.
-5. Включить Dismiss stale pull request approvals when new commits are pushed.
-6. Включить Require conversation resolution before merging.
-7. Включить Do not allow bypassing the above settings, если настройка доступна.
-8. Оставить Allow force pushes и Allow deletions выключенными.
-9. Сохранить и проверить, что правило применяется к `main`.
-
-Назначать обязательные проверки CI нужно после появления настоящих средств проверки и их успешного запуска. Сейчас приложение и CI ещё не реализованы.
-
-Подробности интерфейса: [создание правила защиты](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule).
-
-## Проверка готовности SB-2
-
-- [x] Репозиторий существует на GitHub, файлы загружены в `main`.
-- [x] README отображается и описывает фактическое состояние проекта.
-- [ ] При создании pull request появляется шаблон.
-- [ ] Оба участника приняли приглашения — когда команда будет готова их добавить.
-- [ ] Защита `main` включена и требует одного одобрения, либо ограничение тарифа явно согласовано командой.
-- [ ] После создания макетов в README добавлена их ссылка.
-
-Веткам и pull request даём номер задачи `SB-…` и ссылку на неё. Автоматическую связь GitHub с Linear настраиваем отдельно; одного номера в названии недостаточно для подтверждения интеграции.
+В [шаблоне pull request](../.github/pull_request_template.md) укажите номер и ссылку на задачу Linear, изменения и результаты проверки. Для изменений интерфейса приложите скриншот без персональных данных и токенов. [Правила командной работы](../CONTRIBUTING.md).
