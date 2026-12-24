@@ -13,7 +13,7 @@
 
 ## Интерфейс
 
-Для изменений интерфейса приложите изображение результата. Добавьте ссылку на [макет](https://claude.ai/artifact/JwHX4vet1xcKqzF3m2RezY).
+Для изменений интерфейса приложите скриншот результата и ссылку на [дизайн приложения в Linear](https://linear.app/ekaterina-rogozinnikova/document/dizajn-prilozheniya-cc2bd51feaeb).
 
 ## Ограничения и оставшаяся работа
 

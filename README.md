@@ -2,7 +2,7 @@
 
 StudyBuddy помогает студентам учиться в группах. Участники задают вопросы, обмениваются материалами и планируют встречи. На странице «Мои группы» видны ближайшие занятия и количество участников, отметивших «Приду».
 
-[Сайт](https://studybuddy.localrucloud.ru/) · [Макет](https://claude.ai/artifact/JwHX4vet1xcKqzF3m2RezY) · [Дизайн](https://linear.app/ekaterina-rogozinnikova/document/dizajn-prilozheniya-cc2bd51feaeb) · [Задачи Linear](https://linear.app/ekaterina-rogozinnikova/team/SB/all)
+[Сайт](https://studybuddy.localrucloud.ru/) · [Дизайн приложения в Linear](https://linear.app/ekaterina-rogozinnikova/document/dizajn-prilozheniya-cc2bd51feaeb) · [Задачи Linear](https://linear.app/ekaterina-rogozinnikova/team/SB/all)
 
 ## Что уже работает
 

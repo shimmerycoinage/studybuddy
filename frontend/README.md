@@ -1,6 +1,6 @@
 # Клиент StudyBuddy
 
-В проекте несколько HTML-страниц на Vite. Для интерактивных частей используются React и Yjs. Дизайн описан в [макете](https://claude.ai/artifact/JwHX4vet1xcKqzF3m2RezY) и [спецификации](https://linear.app/ekaterina-rogozinnikova/document/klassifikaciya-dlya-frontenda-9b0da307bbc6).
+В проекте несколько HTML-страниц на Vite. Для интерактивных частей используются React и Yjs. В Linear доступны [дизайн приложения](https://linear.app/ekaterina-rogozinnikova/document/dizajn-prilozheniya-cc2bd51feaeb) и [спецификация](https://linear.app/ekaterina-rogozinnikova/document/klassifikaciya-dlya-frontenda-9b0da307bbc6).
 
 ## Запуск
 
