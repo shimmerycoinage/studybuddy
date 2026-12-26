@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Конспект · StudyBuddy</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="/src/styles/style.css" />
+    <link rel="stylesheet" href="/src/styles/auth.css" />
+    <link rel="stylesheet" href="/src/styles/layout.css" />
+    <link rel="stylesheet" href="/src/styles/group.css" />
+    <link rel="stylesheet" href="/src/styles/note-editor.css" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Основная навигация">
+            <a class="sidebar__logo" href="/src/pages/groups.html" aria-label="StudyBuddy — главная">
+                <span>Study</span><span class="sidebar__logo-accent">Buddy</span>
+            </a>
+
+            <nav class="sidebar__nav" aria-label="Разделы StudyBuddy">
+                <a class="sidebar__item" href="/src/pages/groups.html">Мои группы</a>
+                <a class="sidebar__item" href="/src/pages/groups.html#materials">Материалы</a>
+                <a class="sidebar__item" href="/src/pages/groups.html#questions">Вопросы</a>
+                <a class="sidebar__item" href="/src/pages/groups.html#meetings">Встречи</a>
+                <a class="sidebar__item" href="/src/pages/groups.html#assistant">Ассистент</a>
+            </nav>
+        </aside>
+
+        <main class="page-main note-editor-page">
+            <nav class="group-breadcrumb" aria-label="Навигационная цепочка">
+                <a id="back-to-group" href="/src/pages/groups.html">Назад к группе</a>
+                <span aria-hidden="true">/</span>
+                <span id="note-breadcrumb-title">Конспект</span>
+            </nav>
+
+            <header class="note-editor-header">
+                <div class="note-editor-header__info">
+                    <p class="note-editor-header__eyebrow">Совместный конспект</p>
+                    <h1 id="note-title">Загружаем конспект…</h1>
+                    <p id="connection-status" role="status" aria-live="polite">
+                        Подключаемся к серверу…
+                    </p>
+                </div>
+
+                <div class="note-save-status" id="save-status" role="status" aria-live="polite">
+                    Ожидание подключения
+                </div>
+            </header>
+
+            <section class="note-editor-card" aria-label="Редактор конспекта">
+                <div class="note-toolbar" id="note-toolbar" role="toolbar" aria-label="Форматирование текста">
+                    <button type="button" data-editor-command="bold" aria-label="Полужирный" title="Полужирный"
+                        disabled>
+                        <strong>B</strong>
+                    </button>
+
+                    <button type="button" data-editor-command="italic" aria-label="Курсив" title="Курсив" disabled>
+                        <em>I</em>
+                    </button>
+
+                    <span class="note-toolbar__divider" aria-hidden="true"></span>
+
+                    <button type="button" data-editor-command="heading-2" aria-label="Заголовок второго уровня"
+                        title="Заголовок 2" disabled>
+                        H2
+                    </button>
+
+                    <button type="button" data-editor-command="heading-3" aria-label="Заголовок третьего уровня"
+                        title="Заголовок 3" disabled>
+                        H3
+                    </button>
+
+                    <span class="note-toolbar__divider" aria-hidden="true"></span>
+
+                    <button type="button" data-editor-command="bullet-list" aria-label="Маркированный список"
+                        title="Маркированный список" disabled>
+                        • Список
+                    </button>
+
+                    <button type="button" data-editor-command="ordered-list" aria-label="Нумерованный список"
+                        title="Нумерованный список" disabled>
+                        1. Список
+                    </button>
+
+                    <button type="button" data-editor-command="blockquote" aria-label="Цитата" title="Цитата" disabled>
+                        Цитата
+                    </button>
+
+                    <span class="note-toolbar__divider" aria-hidden="true"></span>
+
+                    <button type="button" data-editor-command="undo" aria-label="Отменить" title="Отменить" disabled>
+                        ↶
+                    </button>
+
+                    <button type="button" data-editor-command="redo" aria-label="Повторить" title="Повторить" disabled>
+                        ↷
+                    </button>
+                </div>
+
+                <div class="note-editor-loading" id="editor-loading" role="status" aria-live="polite">
+                    Загружаем содержимое конспекта…
+                </div>
+
+                <div class="note-editor-content" id="note-editor-content" aria-label="Текст конспекта"></div>
+            </section>
+
+            <p class="note-editor-error" id="editor-error" role="alert" hidden></p>
+        </main>
+    </div>
+
+    <script type="module" src="/src/pages/note-editor.js"></script>
+</body>
+
+</html>

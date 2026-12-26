@@ -4,9 +4,13 @@ import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
 import { createQuestion, getGroup, getQuestionAnswers, getQuestions } from '../api/questions-api.js';
 import { downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../api/materials-api.js';
+import { createNote, getGroupNotes } from '../utils/notes-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-  if (!isAuthenticated()) {
+  const isDemoMode =
+    new URLSearchParams(window.location.search).get('demo') === '1';
+
+  if (!isAuthenticated() && !isDemoMode) {
     requireAuth();
     return;
   }
@@ -26,6 +30,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const groupTabs = [...document.querySelectorAll('[data-group-tab]')];
   const questionsSection = document.getElementById('questions');
   const materialsSection = document.getElementById('materials');
+  const notesSection = document.getElementById('notes');
+  const notesStatus = document.getElementById('notes-status');
+  const notesList = document.getElementById('notes-list');
+  const createNoteButton = document.getElementById('create-note-button');
   const materialDropzone = document.getElementById('material-dropzone');
   const materialChooseButton = document.getElementById('material-choose');
   const materialFileInput = document.getElementById('material-file-input');
@@ -48,6 +56,47 @@ document.addEventListener('DOMContentLoaded', () => {
   let renderedQuestions = [];
   let questionLoadSequence = 0;
   let materialLoadSequence = 0;
+  let noteLoadSequence = 0;
+  const demoNotesStorageKey = `studybuddy-demo-notes:${groupId}`;
+
+  const defaultDemoNotes = [
+    {
+      id: 101,
+      title: 'Основы программирования',
+      created_at: '2026-12-20T12:00:00Z',
+    },
+    {
+      id: 102,
+      title: 'Конспект по базам данных',
+      created_at: '2026-12-21T14:30:00Z',
+    },
+    {
+      id: 103,
+      title: 'Подготовка к экзамену',
+      created_at: '2026-12-22T16:00:00Z',
+    },
+  ];
+
+  let demoNotes;
+
+  try {
+    const savedNotes = JSON.parse(
+      localStorage.getItem(demoNotesStorageKey) || 'null',
+    );
+
+    demoNotes = Array.isArray(savedNotes)
+      ? savedNotes
+      : [...defaultDemoNotes];
+  } catch {
+    demoNotes = [...defaultDemoNotes];
+  }
+
+  function saveDemoNotes() {
+    localStorage.setItem(
+      demoNotesStorageKey,
+      JSON.stringify(demoNotes),
+    );
+  }
   let materialUploadInProgress = false;
 
   const maxMaterialBytes = 10 * 1024 * 1024;
@@ -166,6 +215,126 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+
+  function formatNoteDate(value) {
+    const date = new Date(value);
+
+    return Number.isNaN(date.getTime())
+      ? 'Дата не указана'
+      : new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(date);
+  }
+
+  function showNotesStatus(message, { error = false, retry = false } = {}) {
+    notesStatus.replaceChildren();
+    notesStatus.hidden = false;
+    notesStatus.className = `notes-status${error ? ' notes-status--error' : ''}`;
+    notesStatus.setAttribute('aria-busy', 'false');
+
+    const text = document.createElement('p');
+    text.textContent = message;
+    notesStatus.append(text);
+
+    if (retry) {
+      const button = document.createElement('button');
+      button.className = 'groups-secondary-button';
+      button.type = 'button';
+      button.textContent = 'Повторить';
+      button.addEventListener('click', loadNotes);
+      notesStatus.append(button);
+    }
+  }
+
+
+  function createNoteCard(note) {
+    const card = document.createElement('article');
+    card.className = 'note-card';
+
+    const link = document.createElement('a');
+    link.className = 'note-card__open';
+    const demoParams = isDemoMode
+      ? `&demo=1&title=${encodeURIComponent(note.title)}`
+      : '';
+
+    link.href = `/src/pages/note-editor.html?group=${encodeURIComponent(groupId)}&note=${encodeURIComponent(note.id)}${demoParams}`;
+    link.setAttribute('aria-label', `Открыть конспект: ${note.title}`);
+
+    const title = document.createElement('h3');
+    title.className = 'note-card__title';
+    title.textContent = note.title;
+
+    const date = document.createElement('time');
+    date.className = 'note-card__date';
+    date.dateTime = note.created_at || '';
+    date.textContent = formatNoteDate(note.created_at);
+
+    link.append(title, date);
+    card.append(link);
+
+    return card;
+  }
+
+
+  async function loadNotes() {
+    const sequence = ++noteLoadSequence;
+
+    notesList.hidden = true;
+    notesList.replaceChildren();
+
+    notesStatus.hidden = false;
+    notesStatus.className = 'notes-status';
+    notesStatus.setAttribute('aria-busy', 'true');
+    notesStatus.textContent = 'Загружаем конспекты…';
+
+    try {
+      if (isDemoMode) {
+        if (demoNotes.length === 0) {
+          showNotesStatus('Пока нет конспектов. Создайте первый!');
+          return;
+        }
+
+        demoNotes.forEach((note) => {
+          notesList.append(createNoteCard(note));
+        });
+
+        notesStatus.hidden = true;
+        notesList.hidden = false;
+        return;
+      }
+
+      const result = await getGroupNotes(groupId);
+
+      if (sequence !== noteLoadSequence) return;
+
+      if (!Array.isArray(result)) {
+        throw new Error('Сервер вернул некорректный список конспектов.');
+      }
+
+      if (result.length === 0) {
+        showNotesStatus('В этой группе пока нет конспектов. Создайте первый!');
+        return;
+      }
+
+      result.forEach((note) => {
+        notesList.append(createNoteCard(note));
+      });
+
+      notesStatus.hidden = true;
+      notesList.hidden = false;
+    } catch (error) {
+      if (sequence !== noteLoadSequence) return;
+
+      showNotesStatus(
+        readableError(error, 'Не удалось загрузить список конспектов.'),
+        { error: true, retry: true },
+      );
+    }
+  }
+
+
   function setMaterialFeedback(message, { error = false } = {}) {
     materialFeedback.textContent = message;
     materialFeedback.classList.toggle('material-feedback--error', error);
@@ -239,20 +408,39 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function activateGroupTab() {
-    const activeTab = /^#materials(?:-\d+)?$/.test(location.hash) ? 'materials' : 'questions';
-    const showMaterials = activeTab === 'materials';
-    document.querySelectorAll('.sidebar__item').forEach(item => {
-      if (item.hash.split('?')[0] === '#' + activeTab) item.setAttribute('aria-current', 'page');
-      else item.removeAttribute('aria-current');
+    const requestedTab = window.location.hash.slice(1);
+    const availableTabs = new Set(['questions', 'materials', 'notes']);
+
+    const activeTab = availableTabs.has(requestedTab)
+      ? requestedTab
+      : 'questions';
+
+    document.querySelectorAll('.sidebar__item').forEach((item) => {
+      if (item.hash.split('?')[0] === `#${activeTab}`) {
+        item.setAttribute('aria-current', 'page');
+      } else {
+        item.removeAttribute('aria-current');
+      }
     });
-    questionsSection.hidden = showMaterials;
-    materialsSection.hidden = !showMaterials;
+
+    questionsSection.hidden = activeTab !== 'questions';
+    materialsSection.hidden = activeTab !== 'materials';
+    notesSection.hidden = activeTab !== 'notes';
     groupTabs.forEach((tab) => {
-      if (tab.dataset.groupTab === activeTab) tab.setAttribute('aria-current', 'page');
-      else tab.removeAttribute('aria-current');
+      if (tab.dataset.groupTab === activeTab) {
+        tab.setAttribute('aria-current', 'page');
+      } else {
+        tab.removeAttribute('aria-current');
+      }
     });
-    if (showMaterials) loadMaterials();
-    else loadQuestions();
+
+    if (activeTab === 'materials') {
+      loadMaterials();
+    } else if (activeTab === 'notes') {
+      loadNotes();
+    } else {
+      loadQuestions();
+    }
   }
 
   function readableError(error, fallback) {
@@ -384,6 +572,29 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (isDemoMode) {
+      const demoGroup = {
+        name: 'Демо-группа StudyBuddy',
+        description: 'Пространство для совместной учёбы и создания конспектов.',
+        member_count: 4,
+      };
+
+      currentUser = {
+        id: 1,
+        name: 'Демо-пользователь',
+      };
+
+      groupName.textContent = demoGroup.name;
+      groupBreadcrumbName.textContent = demoGroup.name;
+      groupDescription.textContent = demoGroup.description;
+      groupMembers.textContent = formatMemberCount(demoGroup.member_count);
+
+      document.title = `${demoGroup.name} · StudyBuddy`;
+
+      activateGroupTab();
+      return;
+    }
+
     try {
       const [group, user] = await Promise.all([
         getGroup(groupId),
@@ -419,6 +630,61 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   loadMoreButton.addEventListener('click', () => loadQuestions({ append: true }));
+
+  createNoteButton.addEventListener('click', async () => {
+    const title = window.prompt('Введите название конспекта:');
+
+    if (title === null) return;
+
+    const trimmedTitle = title.trim();
+
+    if (!trimmedTitle) {
+      showNotesStatus('Введите название конспекта.', { error: true });
+      return;
+    }
+
+    createNoteButton.disabled = true;
+    createNoteButton.textContent = 'Создаём…';
+
+    try {
+      if (isDemoMode) {
+        const nextId =
+          Math.max(100, ...demoNotes.map((note) => Number(note.id) || 0)) + 1;
+
+        const newNote = {
+          id: nextId,
+          title: trimmedTitle,
+          created_at: new Date().toISOString(),
+        };
+
+        demoNotes.unshift(newNote);
+        saveDemoNotes();
+
+        window.location.href =
+          `/src/pages/note-editor.html?group=${encodeURIComponent(groupId)}&note=${encodeURIComponent(newNote.id)}&demo=1&title=${encodeURIComponent(newNote.title)}`;
+
+        return;
+      }
+
+      const createdNote = await createNote(groupId, trimmedTitle);
+
+      if (!createdNote?.id) {
+        throw new Error('Сервер не вернул идентификатор созданного конспекта.');
+      }
+
+      window.location.href =
+        `/src/pages/note-editor.html?group=${encodeURIComponent(groupId)}&note=${encodeURIComponent(createdNote.id)}`;
+    } catch (error) {
+      showNotesStatus(
+        readableError(error, 'Не удалось создать конспект.'),
+        { error: true, retry: true },
+      );
+    } finally {
+      createNoteButton.disabled = false;
+      createNoteButton.textContent = 'Создать конспект';
+    }
+  });
+
   window.addEventListener('hashchange', activateGroupTab);
   materialChooseButton.addEventListener('click', () => materialFileInput.click());
   materialFileInput.addEventListener('change', () => uploadFile(materialFileInput.files?.[0]));
