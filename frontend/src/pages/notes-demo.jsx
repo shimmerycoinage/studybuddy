@@ -79,7 +79,7 @@ function NoteDemo({ endpoint }) {
     <form id="entry-form" onSubmit={append}>
       <label htmlFor="entry">Новая строка</label>
       <input id="entry" name="entry" autoComplete="off" disabled={!synced} />
-      <button id="add" disabled={!synced}>Добавить строку</button>
+      <button className="btn btn-primary" id="add" type="submit" disabled={!synced}>Добавить строку</button>
     </form>
     <h2>Текст конспекта</h2>
     <pre id="content">{content}</pre>
