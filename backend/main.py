@@ -214,6 +214,7 @@ def list_my_groups(
     my_group_ids = select(GroupMembership.group_id).where(
         GroupMembership.user_id == user.id
     )
+    my_membership = aliased(GroupMembership)
 
     query = (
         select(
@@ -221,10 +222,20 @@ def list_my_groups(
             Group.name,
             Group.description,
             func.count(GroupMembership.user_id).label("member_count"),
+            my_membership.role.label("my_role"),
         )
         .join(GroupMembership, GroupMembership.group_id == Group.id)
-        .where(Group.id.in_(my_group_ids))
-        .group_by(Group.id, Group.name, Group.description)
+        .join(my_membership, my_membership.group_id == Group.id)
+        .where(
+            Group.id.in_(my_group_ids),
+            my_membership.user_id == user.id,
+        )
+        .group_by(
+            Group.id,
+            Group.name,
+            Group.description,
+            my_membership.role,
+        )
         .order_by(Group.id)
     )
 
@@ -395,6 +406,91 @@ def remove_group_member(
     db.delete(target)
     db.commit()
     return Response(status_code=204)
+
+@app.delete("/groups/{group_id}", status_code=204, response_class=Response)
+def delete_group(
+    group_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    group = db.get(Group, group_id, with_for_update=True)
+    membership = db.get(GroupMembership, (group_id, user.id))
+
+    if group is None or membership is None:
+        raise HTTPException(status_code=404, detail="Группа не найдена")
+
+    if membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Только владелец может удалить группу",
+        )
+
+    materials = db.scalars(
+        select(Material).where(Material.group_id == group_id)
+    ).all()
+
+    if materials:
+        materials_dir = os.environ.get("MATERIALS_DIR")
+        if not materials_dir:
+            raise HTTPException(
+                status_code=503,
+                detail="Хранилище материалов недоступно. Повтори удаление позже.",
+            )
+
+        try:
+            storage_dir = Path(materials_dir).resolve(strict=True)
+        except OSError as error:
+            raise HTTPException(
+                status_code=503,
+                detail="Хранилище материалов недоступно. Повтори удаление позже.",
+            ) from error
+
+        for material in materials:
+            storage_key = material.storage_key
+            if not storage_key or Path(storage_key).name != storage_key:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Некорректное имя файла в хранилище",
+                )
+
+            stored_path = (storage_dir / storage_key).resolve()
+            if stored_path.parent != storage_dir:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Некорректный путь файла в хранилище",
+                )
+            material.delete_pending = True
+
+        # Сначала фиксируем состояние удаления. Если хранилище временно
+        # недоступно, запрос можно безопасно повторить.
+        db.commit()
+
+        for material in materials:
+            try:
+                (storage_dir / material.storage_key).resolve().unlink(missing_ok=True)
+            except OSError as error:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Не удалось удалить файлы группы. Повтори удаление позже.",
+                ) from error
+
+    question_ids = select(Question.id).where(Question.group_id == group_id)
+    meeting_ids = select(Meeting.id).where(Meeting.group_id == group_id)
+
+    db.execute(delete(Answer).where(Answer.question_id.in_(question_ids)))
+    db.execute(delete(Question).where(Question.group_id == group_id))
+    db.execute(delete(Material).where(Material.group_id == group_id))
+    db.execute(delete(Note).where(Note.group_id == group_id))
+    db.execute(
+        delete(MeetingAttendee).where(MeetingAttendee.meeting_id.in_(meeting_ids))
+    )
+    db.execute(delete(Meeting).where(Meeting.group_id == group_id))
+    db.execute(delete(GroupMembership).where(GroupMembership.group_id == group_id))
+    db.delete(group)
+    db.commit()
+
+    return Response(status_code=204)
+
 
 @app.post("/groups/{group_id}/questions", status_code=201, response_model=QuestionRead)
 def create_question(
