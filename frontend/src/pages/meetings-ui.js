@@ -2,8 +2,9 @@ import {
     createMeeting,
     getGroupMeetings,
     getUpcomingMeetings,
+    deleteMeeting,
 } from '../utils/meetings-api.js';
-import { getMyGroups } from '../api/groups-api.js';
+import { getCurrentUser, getMyGroups } from '../api/groups-api.js';
 
 let initialized = false;
 
@@ -59,6 +60,8 @@ export function initializeMeetings() {
     initialized = true;
 
     let groups = [];
+    let currentUser = null;
+    let activeMeetingId = null;
     let jitsiApi = null;
     let jitsiApiPromise = null;
     let nextMeetingTimer = null;
@@ -160,6 +163,7 @@ export function initializeMeetings() {
 
     function closeMeetingRoom() {
         roomRequestSequence += 1;
+        activeMeetingId = null;
 
         if (jitsiApi) {
             jitsiApi.dispose();
@@ -195,6 +199,7 @@ export function initializeMeetings() {
         closeMeetingRoom();
 
         const requestSequence = roomRequestSequence;
+        activeMeetingId = meeting.id;
 
         meetingRoom.hidden = false;
         meetingRoomTitle.textContent = meeting.title;
@@ -341,6 +346,19 @@ export function initializeMeetings() {
 
         card.append(top, attendees);
 
+        const groupInfo = groups.find((entry) => Number(entry.id) === Number(meeting.group_id));
+        const canDelete =
+            currentUser?.id === meeting.author_id || groupInfo?.my_role === 'owner';
+
+        if (canDelete) {
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'meeting-card__delete';
+            deleteButton.textContent = 'Удалить встречу';
+            deleteButton.addEventListener('click', () => removeMeeting(meeting, deleteButton));
+            card.append(deleteButton);
+        }
+
         if (startsAt !== null) {
             const joinButton = document.createElement('button');
 
@@ -357,6 +375,24 @@ export function initializeMeetings() {
         }
 
         return card;
+    }
+
+    async function removeMeeting(meeting, button) {
+        if (!window.confirm(`Удалить встречу «${meeting.title}»? Она исчезнет из расписания группы.`)) return;
+
+        button.disabled = true;
+        button.textContent = 'Удаляем…';
+        try {
+            await deleteMeeting(meeting.id);
+            if (activeMeetingId === meeting.id) {
+                closeMeetingRoom();
+            }
+            await loadMeetings();
+        } catch (error) {
+            showStatus(error.message || 'Не удалось удалить встречу.', { error: true, retry: true });
+            button.disabled = false;
+            button.textContent = 'Удалить встречу';
+        }
     }
 
     function updateMeetingJoinButtons() {
@@ -508,7 +544,12 @@ export function initializeMeetings() {
         meetingsList.hidden = true;
 
         try {
-            const groupResult = await getMyGroups();
+            const [groupResult, user] = await Promise.all([
+                getMyGroups(),
+                getCurrentUser().catch(() => null),
+            ]);
+
+            currentUser = user;
 
             if (!Array.isArray(groupResult)) {
                 throw new Error('Сервер вернул некорректный список групп.');
