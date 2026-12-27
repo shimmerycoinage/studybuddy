@@ -484,13 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? requestedTab
       : 'questions';
 
-    document.querySelectorAll('.sidebar__item').forEach((item) => {
-      if (item.hash.split('?')[0] === `#${activeTab}`) {
-        item.setAttribute('aria-current', 'page');
-      } else {
-        item.removeAttribute('aria-current');
-      }
-    });
+    // The sidebar stays on «Мои группы» while switching tabs inside one group.
 
     questionsSection.hidden = activeTab !== 'questions';
     materialsSection.hidden = activeTab !== 'materials';
