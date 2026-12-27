@@ -139,9 +139,14 @@
         <section class="meeting-room" id="meeting-room" hidden aria-label="Видеокомната встречи">
           <header class="meeting-room__header">
             <h2 id="meeting-room-title">Видеовстреча</h2>
-            <button class="groups-secondary-button" id="close-meeting-room" type="button">
-              Покинуть комнату
-            </button>
+            <div class="meeting-room__actions">
+              <button class="meeting-room__delete" id="delete-current-meeting" type="button" hidden>
+                Удалить встречу
+              </button>
+              <button class="groups-secondary-button" id="close-meeting-room" type="button">
+                Покинуть комнату
+              </button>
+            </div>
           </header>
 
           <p class="meeting-room__status" id="meeting-room-status" role="status" aria-live="polite" hidden></p>
