@@ -294,7 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (canDelete) {
       const deleteButton = document.createElement('button');
-      deleteButton.className = 'note-card__delete';
+      deleteButton.className = 'note-card__delete content-delete-button';
       deleteButton.type = 'button';
       deleteButton.textContent = 'Удалить';
       deleteButton.setAttribute('aria-label', `Удалить конспект «${note.title}»`);
