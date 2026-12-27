@@ -58,3 +58,31 @@ export const createQuestion = (groupId, body) => request(`/groups/${encodeURICom
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ body }),
 });
+
+
+const QUESTIONS_PAGE_SIZE = 100;
+
+export async function getAllGroupQuestions(groupId, { status = 'all' } = {}) {
+  const questions = [];
+  let page = 1;
+
+  while (true) {
+    const batch = await getQuestions(groupId, {
+      status,
+      page,
+      pageSize: QUESTIONS_PAGE_SIZE,
+    });
+
+    if (!Array.isArray(batch)) {
+      throw new Error('Сервер вернул некорректный список вопросов.');
+    }
+
+    questions.push(...batch);
+
+    if (batch.length < QUESTIONS_PAGE_SIZE) {
+      return questions;
+    }
+
+    page += 1;
+  }
+}
