@@ -61,7 +61,6 @@ document.addEventListener('DOMContentLoaded', () => {
     materials: { title: 'Материалы', description: 'Материалы ваших учебных групп' },
     questions: { title: 'Вопросы', description: 'Обсуждайте учебные вопросы вместе' },
     meetings: { title: 'Встречи', description: 'Планируйте совместные занятия' },
-    assistant: { title: 'Ассистент', description: 'План подготовки к занятию' },
   };
 
   let signedInUser = null;

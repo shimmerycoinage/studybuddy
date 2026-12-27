@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { deleteQuestion, getQuestions } from '../api/questions-api.js';
+import { deleteQuestion, getAllGroupQuestions } from '../api/questions-api.js';
 import { getCurrentUser } from '../api/groups-api.js';
 import { getGroupMaterials } from '../api/materials-api.js';
 import { useUpcoming } from '../hooks/use-upcoming.js';
 import { MeetingList, Meetings } from './meetings.jsx';
-import { StudyPlan } from './study-plan.jsx';
 
 export function mountDashboard(container) {
   const root = createRoot(container);
@@ -16,7 +15,6 @@ export function mountDashboard(container) {
 function Dashboard({ section, selected, groups, failed, retry }) {
   const needsMeetings = section === 'groups' || section === 'meetings';
   const schedule = useUpcoming(needsMeetings ? groups : null);
-  if (section === 'assistant') return <StudyPlan />;
   const isHome = section === 'groups';
   let content;
   if (failed) {
@@ -63,10 +61,16 @@ function GroupContent({ groups, section, selected }) {
       </label>
       <a className="groups-secondary-button" href={href}>{questions ? 'Все вопросы и публикация' : 'Все материалы и загрузка'} ↗</a>
     </div>
-    <h2>{questions ? 'Последние вопросы' : 'Файлы группы'}</h2>
+    <h2>{questions ? 'Вопросы группы' : 'Файлы группы'}</h2>
     <GroupItems key={group.id} groupId={group.id} questions={questions} href={href} groupRole={group.my_role} />
   </section>;
 }
+
+const QUESTION_FILTERS = [
+  { value: 'all', label: 'Все' },
+  { value: 'unanswered', label: 'Без ответа' },
+  { value: 'resolved', label: 'Решённые' },
+];
 
 function GroupItems({ groupId, questions, href, groupRole }) {
   const [attempt, setAttempt] = useState(0);
@@ -74,21 +78,51 @@ function GroupItems({ groupId, questions, href, groupRole }) {
   const [failed, setFailed] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [questionStatus, setQuestionStatus] = useState('all');
+
   useEffect(() => {
     let current = true;
+    setItems(null);
     setFailed(false);
     setActionError('');
     if (questions) getCurrentUser().then(user => { if (current) setCurrentUser(user); }).catch(() => {});
-    const request = questions ? getQuestions(groupId, { pageSize: 10 }) : getGroupMaterials(groupId);
+    const request = questions
+      ? getAllGroupQuestions(groupId, { status: questionStatus })
+      : getGroupMaterials(groupId);
     request.then(rows => {
       if (!Array.isArray(rows)) throw new Error();
       if (current) setItems(rows);
     }).catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [attempt, groupId, questions]);
-  if (failed) return <p role="alert">Не удалось загрузить список. <button className="groups-secondary-button" onClick={() => setAttempt(n => n + 1)}>Повторить</button></p>;
-  if (!items) return <p role="status">Загружаем…</p>;
-  if (!items.length) return <p>{questions ? 'В группе ещё нет вопросов.' : 'В группе пока нет файлов.'}</p>;
+  }, [attempt, groupId, questions, questionStatus]);
+
+  const filters = questions && (
+    <div className="workspace-question-filters" role="group" aria-label="Фильтр вопросов">
+      {QUESTION_FILTERS.map(filter => (
+        <button
+          key={filter.value}
+          className="workspace-question-filter"
+          type="button"
+          aria-pressed={questionStatus === filter.value}
+          onClick={() => setQuestionStatus(filter.value)}
+        >
+          {filter.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (failed) return <>{filters}<p role="alert">Не удалось загрузить список. <button className="groups-secondary-button" onClick={() => setAttempt(n => n + 1)}>Повторить</button></p></>;
+  if (!items) return <>{filters}<p role="status">Загружаем…</p></>;
+  if (!items.length) {
+    const message = !questions || questionStatus === 'all'
+      ? (questions ? 'В группе ещё нет вопросов.' : 'В группе пока нет файлов.')
+      : questionStatus === 'unanswered'
+        ? 'Все вопросы уже получили ответы.'
+        : 'Решённых вопросов пока нет.';
+    return <>{filters}<p>{message}</p></>;
+  }
+
   async function removeQuestion(row) {
     if (!window.confirm('Удалить этот вопрос вместе со всеми ответами?')) return;
     setActionError('');
@@ -99,7 +133,9 @@ function GroupItems({ groupId, questions, href, groupRole }) {
       setActionError(error?.message || 'Не удалось удалить вопрос.');
     }
   }
+
   return <>
+    {filters}
     {actionError && <p role="alert">{actionError}</p>}
     <ul className="workspace-list">{items.map(row =>
       <li key={row.id}>
@@ -108,7 +144,7 @@ function GroupItems({ groupId, questions, href, groupRole }) {
         </a>
         <span>{questions ? (row.is_resolved ? 'Решён' : 'Открыт') : row.author_name}</span>
         {questions && (currentUser?.id === row.author_id || groupRole === 'owner') &&
-          <button type="button" onClick={() => removeQuestion(row)}>Удалить</button>}
+          <button className="content-delete-button" type="button" onClick={() => removeQuestion(row)}>Удалить</button>}
       </li>
     )}</ul>
   </>;

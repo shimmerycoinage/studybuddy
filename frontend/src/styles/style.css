@@ -32,3 +32,12 @@ h4 {
 p {
   color: var(--color-muted);
 }
+
+/* Center button labels consistently, including buttons with custom component classes. */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  vertical-align: middle;
+}

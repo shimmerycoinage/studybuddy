@@ -47,6 +47,46 @@
 }
 .workspace a:hover, .all-meetings:hover, .meetings-empty a:hover,
 .group-card__meeting a:hover, .meeting-slots a:hover { text-decoration: underline; }
+.workspace-question-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: calc(-1 * var(--space-8));
+}
+
+.workspace-question-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 var(--space-16);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--fs-secondary);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.workspace-question-filter:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.workspace-question-filter[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-surface);
+  font-weight: var(--fw-semibold);
+}
+
+.workspace-question-filter:focus-visible {
+  outline: 3px solid var(--color-accent-ring);
+  outline-offset: 2px;
+}
+
 .workspace-list, .meeting-slots { list-style: none; }
 .workspace-list li, .meeting-slots li {
   display: flex;

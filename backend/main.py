@@ -795,8 +795,12 @@ def delete_material(
     if material is None:
         raise HTTPException(status_code=404, detail="Материал не найден")
 
-    if material.author_id != user.id:
-        raise HTTPException(status_code=403, detail="Удалить материал может только автор")
+    membership = db.get(GroupMembership, (material.group_id, user.id))
+    if material.author_id != user.id and membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Удалить материал может только автор или владелец группы",
+        )
 
     material.delete_pending = True
     db.commit()

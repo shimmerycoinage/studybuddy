@@ -35,6 +35,8 @@ function responseError(xhr) {
 
 export const getGroupMaterials = (groupId) => request(`/groups/${encodeURIComponent(groupId)}/materials`);
 
+export const deleteMaterial = (materialId) => request(`/materials/${encodeURIComponent(materialId)}`, { method: 'DELETE' });
+
 export function uploadGroupMaterial(groupId, file, onProgress = () => {}) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();

@@ -325,3 +325,55 @@ def test_non_author_member_cannot_delete_meeting(client, group):
         f"/meetings/{meeting_id}",
         headers=group["member"],
     ).status_code == 403
+
+
+
+def upload_material_for_test(client, group, actor, filename="study.pdf"):
+    response = client.post(
+        f"{group['url']}/materials",
+        headers=group[actor],
+        files={"file": (filename, b"%PDF-1.4\\nStudyBuddy test file\\n", "application/pdf")},
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def test_material_author_and_group_owner_can_delete(client, group, tmp_path, monkeypatch):
+    monkeypatch.setenv("MATERIALS_DIR", str(tmp_path))
+
+    member_material_id = upload_material_for_test(client, group, "member")
+    assert client.delete(
+        f"/materials/{member_material_id}",
+        headers=group["member"],
+    ).status_code == 204
+
+    another_member_material_id = upload_material_for_test(client, group, "member", "owner-delete.pdf")
+    assert client.delete(
+        f"/materials/{another_member_material_id}",
+        headers=group["owner"],
+    ).status_code == 204
+
+    remaining = client.get(f"{group['url']}/materials", headers=group["member"])
+    assert remaining.status_code == 200
+    assert all(item["id"] not in {member_material_id, another_member_material_id} for item in remaining.json())
+
+
+def test_regular_member_cannot_delete_another_members_material(client, group, tmp_path, monkeypatch):
+    monkeypatch.setenv("MATERIALS_DIR", str(tmp_path))
+
+    material_id = upload_material_for_test(client, group, "owner")
+
+    response = client.delete(f"/materials/{material_id}", headers=group["member"])
+    assert response.status_code == 403
+
+    # The author still has permission after a rejected attempt.
+    assert client.delete(f"/materials/{material_id}", headers=group["owner"]).status_code == 204
+
+
+def test_outsider_cannot_delete_group_material(client, group, tmp_path, monkeypatch):
+    monkeypatch.setenv("MATERIALS_DIR", str(tmp_path))
+
+    material_id = upload_material_for_test(client, group, "member")
+
+    response = client.delete(f"/materials/{material_id}", headers=group["outsider"])
+    assert response.status_code == 404
