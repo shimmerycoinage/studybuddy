@@ -47,3 +47,8 @@ export const createNote = (groupId, title) =>
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title }),
     });
+
+export const deleteNote = (noteId) =>
+    request(`/notes/${encodeURIComponent(noteId)}`, {
+        method: 'DELETE',
+    });
