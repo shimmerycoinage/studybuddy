@@ -735,28 +735,6 @@
   color: var(--color-ink);
 }
 
-.member-row__remove {
-  min-height: 38px;
-  padding-inline: var(--space-12);
-  border: 1px solid var(--color-rust);
-  border-radius: var(--radius-10);
-  background: var(--color-surface);
-  color: var(--color-rust);
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-}
-
-.member-row__remove:hover:not(:disabled) {
-  background: var(--color-rust-bg);
-}
-
-.member-row__remove:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .member-confirmation {
   margin-top: var(--space-16);
   padding: var(--space-16);
@@ -1490,29 +1468,6 @@
   min-height: 42px;
 }
 
-.meeting-card__delete {
-  min-height: 40px;
-  justify-self: start;
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--color-rust);
-  border-radius: var(--radius-10);
-  background: var(--color-surface);
-  color: var(--color-rust);
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-}
-
-.meeting-card__delete:hover:not(:disabled) {
-  background: var(--color-rust-bg);
-}
-
-.meeting-card__delete:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 
 .meeting-room__actions {
   display: flex;
@@ -1522,28 +1477,3 @@
   gap: var(--space-8);
 }
 
-.meeting-room__delete {
-  min-height: 40px;
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--color-rust);
-  border-radius: var(--radius-10);
-  background: var(--color-surface);
-  color: var(--color-rust);
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-}
-
-.meeting-room__delete:hover:not(:disabled) {
-  background: var(--color-rust-bg);
-}
-
-.meeting-room__delete:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.meeting-room__delete[hidden] {
-  display: none;
-}
