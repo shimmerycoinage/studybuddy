@@ -1128,3 +1128,33 @@ def cancel_attendance(
     db.commit()
 
     return Response(status_code=204)
+
+
+@app.delete("/meetings/{meeting_id}", status_code=204, response_class=Response)
+def delete_meeting(
+    meeting_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    meeting = db.scalar(
+        select(Meeting).where(Meeting.id == meeting_id).with_for_update()
+    )
+    if meeting is None:
+        raise HTTPException(status_code=404, detail="Встреча не найдена")
+
+    membership = db.get(GroupMembership, (meeting.group_id, user.id))
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Встреча не найдена")
+
+    if meeting.author_id != user.id and membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Удалить встречу может только её автор или владелец группы",
+        )
+
+    db.execute(
+        delete(MeetingAttendee).where(MeetingAttendee.meeting_id == meeting_id)
+    )
+    db.delete(meeting)
+    db.commit()
+    return Response(status_code=204)
