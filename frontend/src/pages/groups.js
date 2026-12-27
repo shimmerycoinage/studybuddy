@@ -687,6 +687,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('close-group-action').addEventListener('click', () => groupActionDialog.close());
   document.getElementById('cancel-group-action').addEventListener('click', () => groupActionDialog.close());
   confirmGroupActionButton.addEventListener('click', confirmGroupAction);
+  groupActionNewOwner.addEventListener('change', () => {
+    if (pendingGroupAction?.action !== 'leave' || pendingGroupAction.group.my_role !== 'owner') return;
+    confirmGroupActionButton.disabled = !groupActionNewOwner.value;
+  });
   groupActionDialog.addEventListener('close', () => {
     groupActionRequestSequence += 1;
     pendingGroupAction = null;
