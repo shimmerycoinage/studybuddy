@@ -363,7 +363,7 @@ export function initializeMeetings() {
         if (canDelete) {
             const deleteButton = document.createElement('button');
             deleteButton.type = 'button';
-            deleteButton.className = 'meeting-card__delete';
+            deleteButton.className = 'meeting-card__delete content-delete-button';
             deleteButton.textContent = 'Удалить встречу';
             deleteButton.addEventListener('click', () => removeMeeting(meeting, deleteButton));
             card.append(deleteButton);
