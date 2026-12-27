@@ -148,3 +148,28 @@ def test_owner_transfers_group_on_exit(client, group):
     }
 
     assert client.get(group["url"], headers=owner).status_code == 404
+
+@pytest.mark.parametrize(
+    "actor, expected_status",
+    [
+        ("owner", 204),
+        ("member", 403),
+        ("outsider", 404),
+    ],
+)
+def test_delete_group_permissions(client, group, actor, expected_status):
+    response = client.delete(group["url"], headers=group[actor])
+
+    assert response.status_code == expected_status
+
+    if actor == "owner":
+        assert client.get(group["url"], headers=group["owner"]).status_code == 404
+        assert client.get(group["url"], headers=group["member"]).status_code == 404
+
+        owner_groups = client.get("/groups", headers=group["owner"])
+        member_groups = client.get("/groups", headers=group["member"])
+
+        assert owner_groups.status_code == 200
+        assert member_groups.status_code == 200
+        assert owner_groups.json() == []
+        assert member_groups.json() == []
