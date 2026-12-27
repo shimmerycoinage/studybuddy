@@ -30,7 +30,7 @@ function QuestionItem({ question, answerCount, currentUser, groupRole, onDelete 
       <span className="question-item__badge">{labels[variant]}</span>
       {(currentUser?.id === question.author_id || groupRole === 'owner') && onDelete && (
         <button
-          className="question-item__delete"
+          className="question-item__delete content-delete-button"
           type="button"
           onClick={() => onDelete(question)}
           aria-label="Удалить вопрос"

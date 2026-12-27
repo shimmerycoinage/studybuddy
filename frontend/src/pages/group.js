@@ -3,7 +3,7 @@ import { mountQuestions } from '../components/discussion.jsx';
 import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
 import { createQuestion, deleteQuestion, getGroup, getQuestionAnswers, getQuestions } from '../api/questions-api.js';
-import { downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../api/materials-api.js';
+import { deleteMaterial, downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../api/materials-api.js';
 import { createNote, deleteNote, getGroupNotes } from '../utils/notes-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -176,13 +176,30 @@ document.addEventListener('DOMContentLoaded', () => {
     meta.append(size, author, date);
     content.append(name, meta);
 
+    const actions = document.createElement('div');
+    actions.className = 'material-card__actions';
+
     const downloadButton = document.createElement('button');
     downloadButton.className = 'groups-secondary-button material-card__download';
     downloadButton.type = 'button';
     downloadButton.textContent = 'Скачать';
     downloadButton.addEventListener('click', () => downloadFile(material, downloadButton));
+    actions.append(downloadButton);
 
-    card.append(icon, content, downloadButton);
+    const canDelete = material.author_id === currentUser?.id
+      || currentGroup?.my_role === 'owner';
+
+    if (canDelete) {
+      const deleteButton = document.createElement('button');
+      deleteButton.className = 'material-card__delete content-delete-button';
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Удалить';
+      deleteButton.setAttribute('aria-label', `Удалить файл «${material.original_name}»`);
+      deleteButton.addEventListener('click', () => removeMaterial(material, deleteButton));
+      actions.append(deleteButton);
+    }
+
+    card.append(icon, content, actions);
     return card;
   }
 
@@ -417,6 +434,26 @@ document.addEventListener('DOMContentLoaded', () => {
       materialDropzone.classList.remove('material-dropzone--uploading');
       materialChooseButton.disabled = false;
       materialUploadInProgress = false;
+    }
+  }
+
+  async function removeMaterial(material, button) {
+    if (!window.confirm(`Удалить файл «${material.original_name}»? Это действие нельзя отменить.`)) return;
+
+    button.disabled = true;
+    button.textContent = 'Удаляем…';
+    setMaterialFeedback('');
+
+    try {
+      await deleteMaterial(material.id);
+      await loadMaterials();
+    } catch (error) {
+      setMaterialFeedback(readableError(error, 'Не удалось удалить файл.'), { error: true });
+    } finally {
+      if (button.isConnected) {
+        button.disabled = false;
+        button.textContent = 'Удалить';
+      }
     }
   }
 

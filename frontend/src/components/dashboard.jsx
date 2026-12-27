@@ -6,7 +6,6 @@ import { getCurrentUser } from '../api/groups-api.js';
 import { getGroupMaterials } from '../api/materials-api.js';
 import { useUpcoming } from '../hooks/use-upcoming.js';
 import { MeetingList, Meetings } from './meetings.jsx';
-import { StudyPlan } from './study-plan.jsx';
 
 export function mountDashboard(container) {
   const root = createRoot(container);
@@ -16,7 +15,6 @@ export function mountDashboard(container) {
 function Dashboard({ section, selected, groups, failed, retry }) {
   const needsMeetings = section === 'groups' || section === 'meetings';
   const schedule = useUpcoming(needsMeetings ? groups : null);
-  if (section === 'assistant') return <StudyPlan />;
   const isHome = section === 'groups';
   let content;
   if (failed) {

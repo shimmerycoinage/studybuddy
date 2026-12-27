@@ -81,61 +81,6 @@
   gap: var(--space-16);
 }
 
-.assistant-card {
-  display: grid;
-  gap: var(--space-12);
-  padding: var(--space-20);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-16);
-  background: var(--color-surface);
-}
-
-.assistant-card__topline {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.assistant-card__icon {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: var(--radius-10);
-  background: var(--color-icon-lilac);
-  color: var(--color-accent);
-}
-
-.assistant-card__eyebrow {
-  color: var(--color-muted);
-  font-size: var(--fs-caption);
-}
-
-.assistant-card h2 {
-  color: var(--color-ink);
-  font-size: var(--fs-block-title);
-  font-weight: var(--fw-semibold);
-}
-
-.assistant-card p {
-  color: var(--color-muted);
-  font-size: var(--fs-secondary);
-}
-
-.assistant-card__link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--color-accent);
-  font-size: var(--fs-secondary);
-  font-weight: var(--fw-semibold);
-  text-decoration: none;
-}
-
-.assistant-card__link:hover {
-  color: var(--color-ink);
-}
-
 .groups-header__description {
   margin-top: var(--space-8);
   color: var(--color-muted);
@@ -330,6 +275,12 @@
 }
 
 .groups-status.groups-error-state .groups-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  line-height: 1.2;
+  vertical-align: middle;
   margin-top: var(--space-16);
 }
 
