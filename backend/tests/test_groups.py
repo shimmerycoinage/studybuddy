@@ -173,3 +173,155 @@ def test_delete_group_permissions(client, group, actor, expected_status):
         assert member_groups.status_code == 200
         assert owner_groups.json() == []
         assert member_groups.json() == []
+
+def test_delete_question_by_author_or_owner(client, group):
+    created = client.post(
+        f"{group['url']}/questions",
+        json={"body": "Вопрос для удаления"},
+        headers=group["member"],
+    )
+    assert created.status_code == 201
+    question_id = created.json()["id"]
+
+    # The author can delete their own question.
+    response = client.delete(
+        f"/questions/{question_id}",
+        headers=group["member"],
+    )
+    assert response.status_code == 204
+
+    # The question is no longer visible to group members.
+    questions = client.get(
+        f"{group['url']}/questions",
+        headers=group["owner"],
+    )
+    assert questions.status_code == 200
+    assert all(item["id"] != question_id for item in questions.json())
+
+
+def test_group_owner_can_moderate_question(client, group):
+    created = client.post(
+        f"{group['url']}/questions",
+        json={"body": "Вопрос участника"},
+        headers=group["member"],
+    )
+    assert created.status_code == 201
+    question_id = created.json()["id"]
+
+    assert client.delete(
+        f"/questions/{question_id}",
+        headers=group["owner"],
+    ).status_code == 204
+
+
+def test_non_author_member_cannot_delete_question(client, group):
+    created = client.post(
+        f"{group['url']}/questions",
+        json={"body": "Вопрос владельца"},
+        headers=group["owner"],
+    )
+    assert created.status_code == 201
+    question_id = created.json()["id"]
+
+    assert client.delete(
+        f"/questions/{question_id}",
+        headers=group["member"],
+    ).status_code == 403
+
+
+def test_delete_note_by_author_or_owner(client, group):
+    created = client.post(
+        f"{group['url']}/notes",
+        json={"title": "Конспект для удаления"},
+        headers=group["member"],
+    )
+    assert created.status_code == 201
+    note_id = created.json()["id"]
+
+    assert client.delete(f"/notes/{note_id}", headers=group["member"]).status_code == 204
+
+    notes = client.get(f"{group['url']}/notes", headers=group["owner"])
+    assert notes.status_code == 200
+    assert all(item["id"] != note_id for item in notes.json())
+
+
+def test_group_owner_can_moderate_note(client, group):
+    created = client.post(
+        f"{group['url']}/notes",
+        json={"title": "Конспект участника"},
+        headers=group["member"],
+    )
+    assert created.status_code == 201
+    note_id = created.json()["id"]
+
+    assert client.delete(f"/notes/{note_id}", headers=group["owner"]).status_code == 204
+
+
+def test_non_author_member_cannot_delete_note(client, group):
+    created = client.post(
+        f"{group['url']}/notes",
+        json={"title": "Конспект владельца"},
+        headers=group["owner"],
+    )
+    assert created.status_code == 201
+    note_id = created.json()["id"]
+
+    assert client.delete(f"/notes/{note_id}", headers=group["member"]).status_code == 403
+
+
+def test_delete_meeting_by_author_or_owner(client, group):
+    created = client.post(
+        f"{group['url']}/meetings",
+        json={
+            "title": "Встреча для удаления",
+            "starts_at": "2099-01-01T12:00:00Z",
+        },
+        headers=group["member"],
+    )
+    assert created.status_code == 201
+    meeting_id = created.json()["id"]
+
+    assert client.delete(
+        f"/meetings/{meeting_id}",
+        headers=group["member"],
+    ).status_code == 204
+
+    meetings = client.get(f"{group['url']}/meetings", headers=group["owner"])
+    assert meetings.status_code == 200
+    assert all(item["id"] != meeting_id for item in meetings.json())
+
+
+def test_group_owner_can_moderate_meeting(client, group):
+    created = client.post(
+        f"{group['url']}/meetings",
+        json={
+            "title": "Встреча участника",
+            "starts_at": "2099-01-01T12:00:00Z",
+        },
+        headers=group["member"],
+    )
+    assert created.status_code == 201
+    meeting_id = created.json()["id"]
+
+    assert client.delete(
+        f"/meetings/{meeting_id}",
+        headers=group["owner"],
+    ).status_code == 204
+
+
+def test_non_author_member_cannot_delete_meeting(client, group):
+    created = client.post(
+        f"{group['url']}/meetings",
+        json={
+            "title": "Встреча владельца",
+            "starts_at": "2099-01-01T12:00:00Z",
+        },
+        headers=group["owner"],
+    )
+    assert created.status_code == 201
+    meeting_id = created.json()["id"]
+
+    assert client.delete(
+        f"/meetings/{meeting_id}",
+        headers=group["member"],
+    ).status_code == 403
