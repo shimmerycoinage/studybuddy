@@ -1,163 +1,337 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StudyBuddy — Группы</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/src/styles/style.css" />
-    <link rel="stylesheet" href="/src/styles/auth.css" />
-    <link rel="stylesheet" href="/src/styles/layout.css" />
-    <link rel="stylesheet" href="/src/styles/groups.css" />
-    <link rel="stylesheet" href="/src/styles/dashboard.css" />
-  </head>
-  <body>
-    <div class="app-shell">
-      <aside class="sidebar" aria-label="Основная навигация">
-        <a class="sidebar__logo" href="/src/pages/groups.html" aria-label="StudyBuddy — главная">
-          <span>Study</span><span class="sidebar__logo-accent">Buddy</span>
-        </a>
-        <nav class="sidebar__nav" aria-label="Разделы StudyBuddy">
-          <a class="sidebar__item" href="#groups" data-section="groups" aria-current="page">Мои группы</a>
-          <a class="sidebar__item" href="#materials" data-section="materials">Материалы</a>
-          <a class="sidebar__item" href="#questions" data-section="questions">Вопросы</a>
-          <a class="sidebar__item" href="#meetings" data-section="meetings">Встречи</a>
-          <a class="sidebar__item" href="#assistant" data-section="assistant">Ассистент</a>
-        </nav>
-      </aside>
-      <main class="page-main groups-page">
-        <header class="groups-header">
-          <div>
-            <h1 class="page-main__title" id="section-title">Мои группы</h1>
-            <p class="groups-header__description" id="section-description">Учитесь вместе и планируйте занятия</p>
-          </div>
-          <div class="groups-header__actions">
-            <label class="groups-search">
-              <span class="visually-hidden">Поиск по группам</span>
-              <input id="groups-search" type="search" placeholder="Поиск по группам" autocomplete="off" />
-              <span class="groups-search__icon" aria-hidden="true">⌕</span>
-            </label>
-            <button id="create-group-top" class="btn btn-primary groups-header__create" type="button">Создать группу</button>
-            <button id="logout-btn" class="page-main__logout" type="button">Выйти</button>
-          </div>
-        </header>
-        <div class="groups-layout" id="groups-layout">
-          <section class="groups-content" aria-labelledby="section-title">
-            <div id="groups-status" class="groups-status" role="status" aria-live="polite" aria-busy="true">
-              <p class="groups-status__title">Загружаем ваши группы…</p>
-              <div class="groups-grid groups-grid--loading" aria-hidden="true">
-                <div class="group-skeleton"></div>
-                <div class="group-skeleton"></div>
-              </div>
-            </div>
-            <div id="groups-grid" class="groups-grid" aria-label="Список групп" hidden></div>
-          </section>
-          <div class="groups-aside">
-            <aside class="meetings-panel" aria-labelledby="meetings-title">
-              <div class="meetings-panel__heading">
-                <span class="meetings-panel__icon" aria-hidden="true">◷</span>
-                <h2 id="meetings-title">Ближайшие встречи</h2>
-              </div>
-              <div id="next-meetings"></div>
-            </aside>
-            <article class="assistant-card" aria-labelledby="assistant-card-title">
-              <div class="assistant-card__topline">
-                <span class="assistant-card__icon" aria-hidden="true">✦</span>
-                <span class="assistant-card__eyebrow">Помощник в учёбе</span>
-              </div>
-              <h2 id="assistant-card-title">План подготовки</h2>
-              <p>Выберите тему и время. Ассистент разобьёт занятие на шаги.</p>
-              <a class="assistant-card__link" href="#assistant">Составить план <span aria-hidden="true">↗</span></a>
-            </article>
-          </div>
-        </div>
-        <div id="dashboard" hidden></div>
-      </main>
-    </div>
-    <dialog class="group-dialog" id="group-dialog" aria-labelledby="group-dialog-title">
-      <div class="group-dialog__header">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyBuddy — Группы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/style.css" />
+  <link rel="stylesheet" href="/src/styles/auth.css" />
+  <link rel="stylesheet" href="/src/styles/layout.css" />
+  <link rel="stylesheet" href="/src/styles/groups.css" />
+  <link rel="stylesheet" href="/src/styles/dashboard.css" />
+</head>
+
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Основная навигация">
+      <a class="sidebar__logo" href="/src/pages/groups.html" aria-label="StudyBuddy — главная">
+        <span>Study</span><span class="sidebar__logo-accent">Buddy</span>
+      </a>
+
+      <nav class="sidebar__nav" aria-label="Разделы StudyBuddy">
+        <a class="sidebar__item" href="#groups" data-section="groups" aria-current="page">Мои группы</a>
+        <a class="sidebar__item" href="#materials" data-section="materials">Материалы</a>
+        <a class="sidebar__item" href="#questions" data-section="questions">Вопросы</a>
+        <a class="sidebar__item" href="#meetings" data-section="meetings">Встречи</a>
+        <a class="sidebar__item" href="#assistant" data-section="assistant">Ассистент</a>
+      </nav>
+    </aside>
+
+    <main class="page-main groups-page">
+      <header class="groups-header">
         <div>
-          <p class="group-dialog__eyebrow">Сообщество StudyBuddy</p>
-          <h2 id="group-dialog-title">Найдите свою группу</h2>
+          <h1 class="page-main__title" id="section-title">Мои группы</h1>
+          <p class="groups-header__description" id="section-description">
+            Учитесь вместе и планируйте занятия
+          </p>
         </div>
-        <button class="group-dialog__close" id="close-group-dialog" type="button" aria-label="Закрыть">×</button>
-      </div>
-      <div class="group-dialog__choices" id="group-dialog-choices">
-        <button class="group-dialog__choice" type="button" data-dialog-mode="create">
-          <strong>Создать группу</strong>
-          <span>Соберите участников вокруг общей цели</span>
-        </button>
-        <button class="group-dialog__choice" type="button" data-dialog-mode="join">
-          <strong>Вступить по коду</strong>
-          <span>Введите код приглашения от участника</span>
-        </button>
-      </div>
-      <form class="group-dialog__form" id="create-group-form" hidden>
-        <label class="group-form-field">Название группы<input name="name" required maxlength="100" placeholder="Например, Подготовка к экзамену" /></label>
-        <label class="group-form-field">Описание <span class="group-form-field__optional">необязательно</span><textarea name="description" rows="3" maxlength="500" placeholder="Чему вы учитесь вместе?"></textarea></label>
-        <p class="group-dialog__error" id="create-group-error" role="alert" hidden></p>
-        <div class="group-dialog__form-actions">
-          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-cancel>Отмена</button>
-          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>Назад</button>
-          <button class="btn btn-primary" type="submit">Создать группу</button>
+
+        <div class="groups-header__actions">
+          <label class="groups-search">
+            <span class="visually-hidden">Поиск по группам</span>
+            <input id="groups-search" type="search" placeholder="Поиск по группам" autocomplete="off" />
+            <span class="groups-search__icon" aria-hidden="true">⌕</span>
+          </label>
+
+          <button id="create-group-top" class="btn btn-primary groups-header__create" type="button">
+            Создать группу
+          </button>
+
+          <button id="logout-btn" class="page-main__logout" type="button">Выйти</button>
         </div>
-      </form>
-      <form class="group-dialog__form" id="join-group-form" hidden>
-        <label class="group-form-field">Код приглашения<input name="invite_code" required autocomplete="off" placeholder="Введите код" /></label>
-        <p class="group-dialog__error" id="join-group-error" role="alert" hidden></p>
-        <div class="group-dialog__form-actions">
-          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-cancel>Отмена</button>
-          <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>Назад</button>
-          <button class="btn btn-primary" type="submit">Вступить в группу</button>
-        </div>
-      </form>
-      <p class="group-dialog__success" id="group-dialog-success" role="status" hidden></p>
-    </dialog>
-    <dialog class="members-dialog" id="members-dialog" aria-labelledby="members-dialog-title">
-      <header class="members-dialog__header">
-        <div>
-          <p class="group-dialog__eyebrow">Участники группы</p>
-          <h2 id="members-dialog-title">Управление участниками</h2>
-          <p class="members-dialog__group-name" id="members-dialog-group-name"></p>
-        </div>
-        <button class="group-dialog__close" id="close-members-dialog" type="button" aria-label="Закрыть">×</button>
       </header>
 
-      <section class="members-invite" aria-labelledby="members-invite-title">
-        <div>
-          <h3 id="members-invite-title">Код приглашения</h3>
-          <p>Поделитесь кодом, чтобы пригласить участника в группу.</p>
-        </div>
-        <div class="members-invite__code-row">
-          <code class="members-invite__code" id="members-invite-code">—</code>
-          <button class="groups-secondary-button" id="copy-invite-code" type="button">Копировать</button>
-        </div>
-        <p class="members-dialog__feedback" id="members-dialog-feedback" role="status" aria-live="polite" hidden></p>
-      </section>
+      <div class="groups-layout" id="groups-layout">
+        <section class="groups-content" aria-labelledby="section-title">
+          <div id="groups-status" class="groups-status" role="status" aria-live="polite" aria-busy="true">
+            <p class="groups-status__title">Загружаем ваши группы…</p>
+            <div class="groups-grid groups-grid--loading" aria-hidden="true">
+              <div class="group-skeleton"></div>
+              <div class="group-skeleton"></div>
+            </div>
+          </div>
 
-      <section class="members-section" aria-labelledby="members-list-title">
-        <header class="members-section__header">
-          <h3 id="members-list-title">Состав группы</h3>
-          <span class="members-section__count" id="members-count"></span>
+          <div id="groups-grid" class="groups-grid" aria-label="Список групп" hidden></div>
+        </section>
+
+        <div class="groups-aside">
+          <aside class="meetings-panel" aria-labelledby="meetings-title">
+            <div class="meetings-panel__heading">
+              <span class="meetings-panel__icon" aria-hidden="true">◷</span>
+              <h2 id="meetings-title">Ближайшие встречи</h2>
+            </div>
+
+            <div id="next-meetings">
+              <div class="meetings-empty" id="meetings-empty">
+                <div class="meetings-empty__illustration" aria-hidden="true">▦</div>
+                <p class="meetings-empty__title">Встреч пока нет</p>
+                <p class="meetings-empty__description">
+                  Расписание появится после создания первой встречи.
+                </p>
+              </div>
+            </div>
+          </aside>
+
+          <article class="assistant-card" aria-labelledby="assistant-card-title">
+            <div class="assistant-card__topline">
+              <span class="assistant-card__icon" aria-hidden="true">✦</span>
+              <span class="assistant-card__eyebrow">Помощник в учёбе</span>
+            </div>
+
+            <h2 id="assistant-card-title">План подготовки</h2>
+            <p>Выберите тему и время. Ассистент разобьёт занятие на шаги.</p>
+
+            <a class="assistant-card__link" href="#assistant">
+              Составить план <span aria-hidden="true">↗</span>
+            </a>
+          </article>
+        </div>
+      </div>
+
+      <div id="dashboard" hidden></div>
+
+      <!-- Страница встреч -->
+      <section class="meetings-page" id="meetings-section" hidden>
+        <header class="meetings-page__header">
+          <div>
+            <h2>Расписание встреч</h2>
+            <p>Планируйте совместные занятия и подключайтесь к видеокомнатам.</p>
+          </div>
+
+          <button class="btn btn-primary" id="create-meeting-button" type="button">
+            Запланировать встречу
+          </button>
         </header>
-        <div class="members-status" id="members-status" role="status" aria-live="polite" aria-busy="true">
-          <p>Загружаем участников…</p>
-        </div>
-        <ul class="members-list" id="members-list" aria-label="Участники группы" hidden></ul>
-      </section>
 
-      <section class="member-confirmation" id="member-confirmation" role="alertdialog" aria-modal="true" aria-labelledby="member-confirmation-title" hidden>
-        <h3 id="member-confirmation-title">Удалить участника?</h3>
-        <p id="member-confirmation-message"></p>
-        <p class="member-confirmation__error" id="member-confirmation-error" role="alert" hidden></p>
-        <div class="member-confirmation__actions">
-          <button class="groups-secondary-button" id="cancel-member-removal" type="button">Отмена</button>
-          <button class="btn btn-danger" id="confirm-member-removal" type="button">Удалить</button>
+        <section class="meeting-next" id="next-meeting" hidden>
+          <div class="meeting-next__content">
+            <p class="meeting-next__eyebrow">Ближайшее событие</p>
+            <h2 id="next-meeting-title">Следующая встреча</h2>
+            <time id="next-meeting-date"></time>
+            <p id="next-meeting-countdown" role="status"></p>
+          </div>
+
+          <button class="btn btn-primary" id="join-next-meeting" type="button" disabled>
+            Присоединиться
+          </button>
+        </section>
+
+        <div class="meetings-status" id="meetings-status" role="status" aria-live="polite" aria-busy="true">
+          Загружаем встречи…
         </div>
+
+        <div class="meetings-list" id="meetings-list" hidden></div>
+
+        <section class="meeting-room" id="meeting-room" hidden aria-label="Видеокомната встречи">
+          <header class="meeting-room__header">
+            <h2 id="meeting-room-title">Видеовстреча</h2>
+            <button class="groups-secondary-button" id="close-meeting-room" type="button">
+              Покинуть комнату
+            </button>
+          </header>
+
+          <p class="meeting-room__status" id="meeting-room-status" role="status" aria-live="polite" hidden></p>
+
+          <div id="jitsi-container" class="meeting-room__container"></div>
+        </section>
       </section>
-    </dialog>
-    <script type="module" src="/src/pages/groups.js"></script>
-  </body>
+    </main>
+  </div>
+
+  <!-- Диалог создания встречи -->
+  <dialog class="meeting-dialog" id="meeting-dialog" aria-labelledby="meeting-dialog-title">
+    <form id="meeting-form" class="meeting-dialog__form">
+      <header class="group-dialog__header">
+        <div>
+          <p class="group-dialog__eyebrow">Совместная учёба</p>
+          <h2 id="meeting-dialog-title">Новая встреча</h2>
+        </div>
+
+        <button class="group-dialog__close" id="close-meeting-dialog" type="button" aria-label="Закрыть">
+          ×
+        </button>
+      </header>
+
+      <label class="group-form-field" for="meeting-title">
+        Название встречи
+        <input id="meeting-title" name="title" required maxlength="150" placeholder="Например, Подготовка к экзамену" />
+      </label>
+
+      <label class="group-form-field" for="meeting-group">
+        Учебная группа
+        <select id="meeting-group" name="group_id" required>
+          <option value="">Выберите группу</option>
+        </select>
+      </label>
+
+      <label class="group-form-field" for="meeting-start">
+        Дата и время начала
+        <input id="meeting-start" name="starts_at" type="datetime-local" required />
+      </label>
+
+      <p class="meeting-dialog__error" id="meeting-form-error" role="alert" hidden></p>
+
+      <div class="group-dialog__form-actions">
+        <button class="groups-secondary-button" id="cancel-meeting" type="button">
+          Отмена
+        </button>
+        <button class="btn btn-primary" type="submit">Создать встречу</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Диалог создания и вступления в группу -->
+  <dialog class="group-dialog" id="group-dialog" aria-labelledby="group-dialog-title">
+    <div class="group-dialog__header">
+      <div>
+        <p class="group-dialog__eyebrow">Сообщество StudyBuddy</p>
+        <h2 id="group-dialog-title">Найдите свою группу</h2>
+      </div>
+
+      <button class="group-dialog__close" id="close-group-dialog" type="button" aria-label="Закрыть">
+        ×
+      </button>
+    </div>
+
+    <div class="group-dialog__choices" id="group-dialog-choices">
+      <button class="group-dialog__choice" type="button" data-dialog-mode="create">
+        <strong>Создать группу</strong>
+        <span>Соберите участников вокруг общей цели</span>
+      </button>
+
+      <button class="group-dialog__choice" type="button" data-dialog-mode="join">
+        <strong>Вступить по коду</strong>
+        <span>Введите код приглашения от участника</span>
+      </button>
+    </div>
+
+    <form class="group-dialog__form" id="create-group-form" hidden>
+      <label class="group-form-field">
+        Название группы
+        <input name="name" required maxlength="100" placeholder="Например, Подготовка к экзамену" />
+      </label>
+
+      <label class="group-form-field">
+        Описание
+        <span class="group-form-field__optional">необязательно</span>
+        <textarea name="description" rows="3" maxlength="500" placeholder="Чему вы учитесь вместе?"></textarea>
+      </label>
+
+      <p class="group-dialog__error" id="create-group-error" role="alert" hidden></p>
+
+      <div class="group-dialog__form-actions">
+        <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-cancel>
+          Отмена
+        </button>
+
+        <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>
+          Назад
+        </button>
+
+        <button class="btn btn-primary" type="submit">Создать группу</button>
+      </div>
+    </form>
+
+    <form class="group-dialog__form" id="join-group-form" hidden>
+      <label class="group-form-field">
+        Код приглашения
+        <input name="invite_code" required autocomplete="off" placeholder="Введите код" />
+      </label>
+
+      <p class="group-dialog__error" id="join-group-error" role="alert" hidden></p>
+
+      <div class="group-dialog__form-actions">
+        <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-cancel>
+          Отмена
+        </button>
+
+        <button class="groups-secondary-button groups-secondary-button--quiet" type="button" data-dialog-back>
+          Назад
+        </button>
+
+        <button class="btn btn-primary" type="submit">Вступить в группу</button>
+      </div>
+    </form>
+
+    <p class="group-dialog__success" id="group-dialog-success" role="status" hidden></p>
+  </dialog>
+
+  <!-- Диалог управления участниками -->
+  <dialog class="members-dialog" id="members-dialog" aria-labelledby="members-dialog-title">
+    <header class="members-dialog__header">
+      <div>
+        <p class="group-dialog__eyebrow">Участники группы</p>
+        <h2 id="members-dialog-title">Управление участниками</h2>
+        <p class="members-dialog__group-name" id="members-dialog-group-name"></p>
+      </div>
+
+      <button class="group-dialog__close" id="close-members-dialog" type="button" aria-label="Закрыть">
+        ×
+      </button>
+    </header>
+
+    <section class="members-invite" aria-labelledby="members-invite-title">
+      <div>
+        <h3 id="members-invite-title">Код приглашения</h3>
+        <p>Поделитесь кодом, чтобы пригласить участника в группу.</p>
+      </div>
+
+      <div class="members-invite__code-row">
+        <code class="members-invite__code" id="members-invite-code">—</code>
+        <button class="groups-secondary-button" id="copy-invite-code" type="button">
+          Копировать
+        </button>
+      </div>
+
+      <p class="members-dialog__feedback" id="members-dialog-feedback" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <section class="members-section" aria-labelledby="members-list-title">
+      <header class="members-section__header">
+        <h3 id="members-list-title">Состав группы</h3>
+        <span class="members-section__count" id="members-count"></span>
+      </header>
+
+      <div class="members-status" id="members-status" role="status" aria-live="polite" aria-busy="true">
+        <p>Загружаем участников…</p>
+      </div>
+
+      <ul class="members-list" id="members-list" aria-label="Участники группы" hidden></ul>
+    </section>
+
+    <section class="member-confirmation" id="member-confirmation" role="alertdialog" aria-modal="true"
+      aria-labelledby="member-confirmation-title" hidden>
+      <h3 id="member-confirmation-title">Удалить участника?</h3>
+      <p id="member-confirmation-message"></p>
+      <p class="member-confirmation__error" id="member-confirmation-error" role="alert" hidden></p>
+
+      <div class="member-confirmation__actions">
+        <button class="groups-secondary-button" id="cancel-member-removal" type="button">
+          Отмена
+        </button>
+
+        <button class="btn btn-danger" id="confirm-member-removal" type="button">
+          Удалить
+        </button>
+      </div>
+    </section>
+  </dialog>
+
+  <script type="module" src="/src/pages/groups.js"></script>
+</body>
+
 </html>

@@ -2,6 +2,7 @@ import { mountDashboard } from '../components/dashboard.jsx';
 import { createGroup, getCurrentUser, getMyGroups, joinGroup } from '../api/groups-api.js';
 import { isAuthenticated, logout, requireAuth } from '../utils/auth.js';
 import { getGroupDetails, getGroupMembers, removeGroupMember } from '../api/group-members-api.js';
+import { initializeMeetings } from './meetings-ui.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!isAuthenticated()) {
@@ -9,12 +10,15 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  initializeMeetings();
+
   const navItems = document.querySelectorAll('[data-section]');
   const title = document.getElementById('section-title');
   const description = document.getElementById('section-description');
   const groupsLayout = document.getElementById('groups-layout');
   const dashboard = document.getElementById('dashboard');
   const renderDashboard = mountDashboard(dashboard);
+  const meetingsSection = document.getElementById('meetings-section');
   const statusRegion = document.getElementById('groups-status');
   const groupsGrid = document.getElementById('groups-grid');
   const groupsSearch = document.getElementById('groups-search');
@@ -79,27 +83,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let groupList = null;
   let groupsFailed = false;
+
   function showSection() {
     const [key, search] = location.hash.slice(1).split('?');
     const sectionKey = Object.hasOwn(sections, key) ? key : 'groups';
     const section = sections[sectionKey];
+
     navItems.forEach((item) => {
-      if (item.dataset.section === sectionKey) item.setAttribute('aria-current', 'page');
-      else item.removeAttribute('aria-current');
+      if (item.dataset.section === sectionKey) {
+        item.setAttribute('aria-current', 'page');
+      } else {
+        item.removeAttribute('aria-current');
+      }
     });
+
     title.textContent = section.title;
     document.title = section.title + ' · StudyBuddy';
     description.textContent = section.description;
+
     const isGroups = sectionKey === 'groups';
+    const isMeetings = sectionKey === 'meetings';
+
     groupsLayout.hidden = !isGroups;
     groupsSearch.closest('label').hidden = !isGroups;
     document.getElementById('create-group-top').hidden = !isGroups;
-    dashboard.hidden = isGroups;
-    renderDashboard({
-      section: sectionKey, selected: new URLSearchParams(search).get('group'),
-      groups: groupList, failed: groupsFailed, retry: loadGroups,
-    });
+
+    meetingsSection.hidden = !isMeetings;
+    dashboard.hidden = isGroups || isMeetings;
+
+    if (!isGroups && !isMeetings) {
+      renderDashboard({
+        section: sectionKey,
+        selected: new URLSearchParams(search).get('group'),
+        groups: groupList,
+        failed: groupsFailed,
+        retry: loadGroups,
+      });
+    }
   }
+
 
   window.addEventListener('hashchange', showSection);
 
