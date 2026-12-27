@@ -564,6 +564,34 @@ def get_accessible_question_id(question_id: int, user_id: int, db: Session, *, f
 
     return target_question_id
 
+@app.delete("/questions/{question_id}", status_code=204, response_class=Response)
+def delete_question(
+    question_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    question = db.scalar(
+        select(Question).where(Question.id == question_id).with_for_update()
+    )
+    if question is None:
+        raise HTTPException(status_code=404, detail="Вопрос не найден")
+
+    membership = db.get(GroupMembership, (question.group_id, user.id))
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Вопрос не найден")
+
+    if question.author_id != user.id and membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Удалить вопрос может только автор или владелец группы",
+        )
+
+    db.execute(delete(Answer).where(Answer.question_id == question_id))
+    db.delete(question)
+    db.commit()
+    return Response(status_code=204)
+
+
 @app.post("/questions/{question_id}/answers", status_code=201, response_model=AnswerRead)
 def create_answer(
     question_id: int,
