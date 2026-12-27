@@ -37,6 +37,7 @@ export function initializeMeetings() {
     const meetingRoomStatus = document.getElementById('meeting-room-status');
     const jitsiContainer = document.getElementById('jitsi-container');
     const closeMeetingRoomButton = document.getElementById('close-meeting-room');
+    const deleteCurrentMeetingButton = document.getElementById('delete-current-meeting');
 
     if (
         !meetingsSection ||
@@ -62,6 +63,7 @@ export function initializeMeetings() {
     let groups = [];
     let currentUser = null;
     let activeMeetingId = null;
+    let activeMeeting = null;
     let jitsiApi = null;
     let jitsiApiPromise = null;
     let nextMeetingTimer = null;
@@ -164,6 +166,8 @@ export function initializeMeetings() {
     function closeMeetingRoom() {
         roomRequestSequence += 1;
         activeMeetingId = null;
+        activeMeeting = null;
+        if (deleteCurrentMeetingButton) deleteCurrentMeetingButton.hidden = true;
 
         if (jitsiApi) {
             jitsiApi.dispose();
@@ -200,6 +204,12 @@ export function initializeMeetings() {
 
         const requestSequence = roomRequestSequence;
         activeMeetingId = meeting.id;
+        activeMeeting = meeting;
+        const groupInfo = groups.find((entry) => Number(entry.id) === Number(meeting.group_id));
+        if (deleteCurrentMeetingButton) {
+            deleteCurrentMeetingButton.hidden =
+                currentUser?.id !== meeting.author_id && groupInfo?.my_role !== 'owner';
+        }
 
         meetingRoom.hidden = false;
         meetingRoomTitle.textContent = meeting.title;
@@ -693,6 +703,9 @@ export function initializeMeetings() {
     });
 
     closeMeetingRoomButton?.addEventListener('click', closeMeetingRoom);
+    deleteCurrentMeetingButton?.addEventListener('click', () => {
+        if (activeMeeting) removeMeeting(activeMeeting, deleteCurrentMeetingButton);
+    });
 
     joinNextMeetingButton?.addEventListener('click', () => {
         if (selectedNextMeeting) {
