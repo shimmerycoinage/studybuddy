@@ -1,127 +1,155 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Группа · StudyBuddy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/src/styles/style.css" />
-    <link rel="stylesheet" href="/src/styles/auth.css" />
-    <link rel="stylesheet" href="/src/styles/layout.css" />
-    <link rel="stylesheet" href="/src/styles/groups.css" />
-    <link rel="stylesheet" href="/src/styles/group.css" />
-  </head>
-  <body>
-    <div class="app-shell">
-      <aside class="sidebar" aria-label="Основная навигация">
-        <a class="sidebar__logo" href="/src/pages/groups.html" aria-label="StudyBuddy — главная">
-          <span>Study</span><span class="sidebar__logo-accent">Buddy</span>
-        </a>
-        <nav class="sidebar__nav" aria-label="Разделы StudyBuddy">
-          <a class="sidebar__item" href="/src/pages/groups.html#groups" aria-current="page">Мои группы</a>
-          <a class="sidebar__item" href="/src/pages/groups.html#materials">Материалы</a>
-          <a class="sidebar__item" href="/src/pages/groups.html#questions">Вопросы</a>
-          <a class="sidebar__item" href="/src/pages/groups.html#meetings">Встречи</a>
-          <a class="sidebar__item" href="/src/pages/groups.html#assistant">Ассистент</a>
-        </nav>
-      </aside>
 
-      <main class="page-main group-page">
-        <nav class="group-breadcrumb" aria-label="Навигационная цепочка">
-          <a href="/src/pages/groups.html">Мои группы</a>
-          <span aria-hidden="true">/</span>
-          <span id="group-breadcrumb-name">Учебная группа</span>
-        </nav>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Группа · StudyBuddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/style.css" />
+  <link rel="stylesheet" href="/src/styles/auth.css" />
+  <link rel="stylesheet" href="/src/styles/layout.css" />
+  <link rel="stylesheet" href="/src/styles/groups.css" />
+  <link rel="stylesheet" href="/src/styles/group.css" />
+</head>
 
-        <section class="group-hero" aria-labelledby="group-name">
-          <div class="group-hero__identity">
-            <p class="group-hero__eyebrow">Учебная группа</p>
-            <h1 class="page-main__title" id="group-name">Загружаем группу…</h1>
-            <p class="group-hero__description" id="group-description"></p>
-            <p class="group-hero__members" id="group-members"></p>
-          </div>
-          <a class="groups-secondary-button group-hero__back" href="/src/pages/groups.html">Все группы</a>
-        </section>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Основная навигация">
+      <a class="sidebar__logo" href="/src/pages/groups.html" aria-label="StudyBuddy — главная">
+        <span>Study</span><span class="sidebar__logo-accent">Buddy</span>
+      </a>
+      <nav class="sidebar__nav" aria-label="Разделы StudyBuddy">
+        <a class="sidebar__item" href="/src/pages/groups.html#groups" aria-current="page">Мои группы</a>
+        <a class="sidebar__item" href="/src/pages/groups.html#materials">Материалы</a>
+        <a class="sidebar__item" href="/src/pages/groups.html#questions">Вопросы</a>
+        <a class="sidebar__item" href="/src/pages/groups.html#meetings">Встречи</a>
+        <a class="sidebar__item" href="/src/pages/groups.html#assistant">Ассистент</a>
+      </nav>
+    </aside>
 
-        <nav class="group-tabs" aria-label="Разделы группы">
-          <a href="#questions" data-group-tab="questions" aria-current="page">Вопросы</a>
-          <a href="#materials" data-group-tab="materials">Материалы</a>
-          <a id="group-meetings" href="/src/pages/groups.html#meetings">Встречи</a>
-        </nav>
+    <main class="page-main group-page">
+      <nav class="group-breadcrumb" aria-label="Навигационная цепочка">
+        <a href="/src/pages/groups.html">Мои группы</a>
+        <span aria-hidden="true">/</span>
+        <span id="group-breadcrumb-name">Учебная группа</span>
+      </nav>
 
-        <section class="group-questions" id="questions" aria-labelledby="questions-title">
-          <header class="group-questions__header">
-            <div>
-              <h2 id="questions-title">Вопросы</h2>
-              <p>Обсуждайте темы и помогайте друг другу разобраться.</p>
-            </div>
-            <button class="btn btn-primary group-questions__ask" id="ask-question" type="button">Задать вопрос</button>
-          </header>
-
-          <div class="question-filters" role="group" aria-label="Фильтры вопросов">
-            <button class="question-filter" type="button" data-question-status="all" aria-pressed="true">Все</button>
-            <button class="question-filter" type="button" data-question-status="unanswered" aria-pressed="false">Без ответа</button>
-            <button class="question-filter" type="button" data-question-status="resolved" aria-pressed="false">Решённые</button>
-          </div>
-
-          <div class="question-status" id="question-status" role="status" aria-live="polite" aria-busy="true">
-            <p>Загружаем вопросы…</p>
-          </div>
-          <div class="question-list" id="question-list" aria-label="Список вопросов" hidden></div>
-          <button class="groups-secondary-button question-load-more" id="question-load-more" type="button" hidden>Показать ещё</button>
-        </section>
-
-        <section class="group-materials" id="materials" aria-labelledby="materials-title" hidden>
-          <header class="group-materials__header">
-            <div>
-              <h2 id="materials-title">Материалы</h2>
-              <p>Файлы, которыми делятся участники группы.</p>
-            </div>
-          </header>
-
-          <div class="material-dropzone" id="material-dropzone" aria-label="Зона загрузки файла">
-            <span class="material-dropzone__icon" aria-hidden="true">↑</span>
-            <p class="material-dropzone__title">Перетащите файл сюда</p>
-            <p class="material-dropzone__hint">PDF, DOCX, PPTX, PNG или JPG · до 10 МиБ</p>
-            <button class="btn btn-primary" id="material-choose" type="button">Выбрать файл</button>
-            <input id="material-file-input" type="file" accept=".pdf,.docx,.pptx,.png,.jpg" hidden />
-            <progress class="material-upload__progress" id="material-progress" max="100" value="0" hidden aria-label="Ход загрузки файла"></progress>
-            <p class="material-upload__status" id="material-upload-status" role="status" aria-live="polite" hidden></p>
-          </div>
-
-          <p class="material-feedback" id="material-feedback" role="alert" hidden></p>
-          <div class="material-status" id="material-status" role="status" aria-live="polite" aria-busy="true">
-            <p>Загружаем материалы…</p>
-          </div>
-          <div class="material-list" id="material-list" aria-label="Файлы группы" hidden></div>
-        </section>
-      </main>
-    </div>
-
-    <dialog class="question-dialog" id="question-dialog" aria-labelledby="question-dialog-title">
-      <form class="question-dialog__form" id="question-form">
-        <header class="question-dialog__header">
-          <div>
-            <p class="question-dialog__eyebrow">Обсуждение в группе</p>
-            <h2 id="question-dialog-title">Задать вопрос</h2>
-          </div>
-          <button class="question-dialog__close" id="close-question-dialog" type="button" aria-label="Закрыть">×</button>
-        </header>
-        <label class="question-field" for="question-body">
-          Текст вопроса
-          <textarea id="question-body" name="body" rows="5" maxlength="5000" required placeholder="Опишите, что хотите обсудить"></textarea>
-          <span class="question-field__hint">Вопрос должен содержать хотя бы один непустой символ.</span>
-        </label>
-        <p class="question-dialog__error" id="question-form-error" role="alert" hidden></p>
-        <div class="question-dialog__actions">
-          <button class="groups-secondary-button" id="cancel-question" type="button">Отмена</button>
-          <button class="btn btn-primary" type="submit">Опубликовать вопрос</button>
+      <section class="group-hero" aria-labelledby="group-name">
+        <div class="group-hero__identity">
+          <p class="group-hero__eyebrow">Учебная группа</p>
+          <h1 class="page-main__title" id="group-name">Загружаем группу…</h1>
+          <p class="group-hero__description" id="group-description"></p>
+          <p class="group-hero__members" id="group-members"></p>
         </div>
-      </form>
-    </dialog>
+        <a class="groups-secondary-button group-hero__back" href="/src/pages/groups.html">Все группы</a>
+      </section>
 
-    <script type="module" src="/src/pages/group.js"></script>
-  </body>
+      <nav class="group-tabs" aria-label="Разделы группы">
+        <a href="#questions" data-group-tab="questions" aria-current="page">Вопросы</a>
+        <a href="#materials" data-group-tab="materials">Материалы</a>
+        <a id="group-meetings" href="/src/pages/groups.html#meetings">Встречи</a>
+        <a href="#notes" data-group-tab="notes">Конспекты</a>
+      </nav>
+
+      <section class="group-questions" id="questions" aria-labelledby="questions-title">
+        <header class="group-questions__header">
+          <div>
+            <h2 id="questions-title">Вопросы</h2>
+            <p>Обсуждайте темы и помогайте друг другу разобраться.</p>
+          </div>
+          <button class="btn btn-primary group-questions__ask" id="ask-question" type="button">Задать вопрос</button>
+        </header>
+
+        <div class="question-filters" role="group" aria-label="Фильтры вопросов">
+          <button class="question-filter" type="button" data-question-status="all" aria-pressed="true">Все</button>
+          <button class="question-filter" type="button" data-question-status="unanswered" aria-pressed="false">Без
+            ответа</button>
+          <button class="question-filter" type="button" data-question-status="resolved"
+            aria-pressed="false">Решённые</button>
+        </div>
+
+        <div class="question-status" id="question-status" role="status" aria-live="polite" aria-busy="true">
+          <p>Загружаем вопросы…</p>
+        </div>
+        <div class="question-list" id="question-list" aria-label="Список вопросов" hidden></div>
+        <button class="groups-secondary-button question-load-more" id="question-load-more" type="button" hidden>Показать
+          ещё</button>
+      </section>
+
+      <section class="group-materials" id="materials" aria-labelledby="materials-title" hidden>
+        <header class="group-materials__header">
+          <div>
+            <h2 id="materials-title">Материалы</h2>
+            <p>Файлы, которыми делятся участники группы.</p>
+          </div>
+        </header>
+
+        <div class="material-dropzone" id="material-dropzone" aria-label="Зона загрузки файла">
+          <span class="material-dropzone__icon" aria-hidden="true">↑</span>
+          <p class="material-dropzone__title">Перетащите файл сюда</p>
+          <p class="material-dropzone__hint">PDF, DOCX, PPTX, PNG или JPG · до 10 МиБ</p>
+          <button class="btn btn-primary" id="material-choose" type="button">Выбрать файл</button>
+          <input id="material-file-input" type="file" accept=".pdf,.docx,.pptx,.png,.jpg" hidden />
+          <progress class="material-upload__progress" id="material-progress" max="100" value="0" hidden
+            aria-label="Ход загрузки файла"></progress>
+          <p class="material-upload__status" id="material-upload-status" role="status" aria-live="polite" hidden></p>
+        </div>
+
+        <p class="material-feedback" id="material-feedback" role="alert" hidden></p>
+        <div class="material-status" id="material-status" role="status" aria-live="polite" aria-busy="true">
+          <p>Загружаем материалы…</p>
+        </div>
+        <div class="material-list" id="material-list" aria-label="Файлы группы" hidden></div>
+      </section>
+
+      <section class="group-notes" id="notes" aria-labelledby="notes-title" hidden>
+        <header class="group-notes__header">
+          <div>
+            <h2 id="notes-title">Конспекты</h2>
+            <p>Создавайте и редактируйте общие конспекты группы.</p>
+          </div>
+          <button class="btn btn-primary" id="create-note-button" type="button">
+            Создать конспект
+          </button>
+        </header>
+
+        <div class="notes-status" id="notes-status" role="status" aria-live="polite" aria-busy="true">
+          <p>Загружаем конспекты…</p>
+        </div>
+
+        <div class="notes-list" id="notes-list" aria-label="Список конспектов" hidden></div>
+      </section>
+
+    </main>
+  </div>
+
+  <dialog class="question-dialog" id="question-dialog" aria-labelledby="question-dialog-title">
+    <form class="question-dialog__form" id="question-form">
+      <header class="question-dialog__header">
+        <div>
+          <p class="question-dialog__eyebrow">Обсуждение в группе</p>
+          <h2 id="question-dialog-title">Задать вопрос</h2>
+        </div>
+        <button class="question-dialog__close" id="close-question-dialog" type="button" aria-label="Закрыть">×</button>
+      </header>
+      <label class="question-field" for="question-body">
+        Текст вопроса
+        <textarea id="question-body" name="body" rows="5" maxlength="5000" required
+          placeholder="Опишите, что хотите обсудить"></textarea>
+        <span class="question-field__hint">Вопрос должен содержать хотя бы один непустой символ.</span>
+      </label>
+      <p class="question-dialog__error" id="question-form-error" role="alert" hidden></p>
+      <div class="question-dialog__actions">
+        <button class="groups-secondary-button" id="cancel-question" type="button">Отмена</button>
+        <button class="btn btn-primary" type="submit">Опубликовать вопрос</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/src/pages/group.js"></script>
+</body>
+
 </html>

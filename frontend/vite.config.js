@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { resolve } from 'path';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   oxc: { jsx: { runtime: 'automatic' } },
@@ -13,6 +13,7 @@ export default defineConfig({
         groups: resolve(import.meta.dirname, 'src/pages/groups.html'),
         group: resolve(import.meta.dirname, 'src/pages/group.html'),
         question: resolve(import.meta.dirname, 'src/pages/question.html'),
+        noteEditor: resolve(import.meta.dirname, 'src/pages/note-editor.html'),
         notesDemo: resolve(import.meta.dirname, 'notes-demo.html'),
       },
     },
