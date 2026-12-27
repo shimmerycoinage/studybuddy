@@ -225,3 +225,52 @@
         min-height: 320px;
     }
 }
+
+.note-editor-header__actions {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-12);
+    flex: 0 0 auto;
+}
+
+.note-editor-header__delete {
+    min-height: 40px;
+    padding: var(--space-8) var(--space-12);
+    border: 1px solid var(--color-rust);
+    border-radius: var(--radius-10);
+    background: var(--color-rust);
+    color: var(--color-surface);
+    font: inherit;
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-semibold);
+    cursor: pointer;
+}
+
+.note-editor-header__delete:hover:not(:disabled) {
+    background: #983a24;
+}
+
+.note-editor-header__delete:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.note-editor-header__delete[hidden] {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .note-editor-header {
+        flex-direction: column;
+    }
+
+    .note-editor-header__actions {
+        width: 100%;
+        justify-items: stretch;
+    }
+
+    .note-editor-header__actions > * {
+        width: 100%;
+        text-align: center;
+    }
+}

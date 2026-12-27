@@ -61,3 +61,8 @@ export const cancelMeetingAttendance = (meetingId) =>
   request(`/meetings/${encodeURIComponent(meetingId)}/attendees`, {
     method: 'DELETE',
   });
+
+export const deleteMeeting = (meetingId) =>
+  request(`/meetings/${encodeURIComponent(meetingId)}`, {
+    method: 'DELETE',
+  });

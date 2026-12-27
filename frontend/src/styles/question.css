@@ -77,3 +77,32 @@
   .question-detail__actions button, .answer-form button { width: 100%; }
   .answer-card, .answer-form { padding: var(--space-16); }
 }
+
+
+.question-detail__actions {
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.question-item__delete {
+  min-height: 34px;
+  padding: var(--space-6) var(--space-12);
+  border: 1px solid var(--color-rust);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-rust);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+}
+
+.question-item__delete:hover {
+  background: var(--color-rust-bg);
+}
+
+@media (max-width: 700px) {
+  .question-detail__actions {
+    flex-direction: column;
+  }
+}

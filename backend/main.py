@@ -214,6 +214,7 @@ def list_my_groups(
     my_group_ids = select(GroupMembership.group_id).where(
         GroupMembership.user_id == user.id
     )
+    my_membership = aliased(GroupMembership)
 
     query = (
         select(
@@ -221,10 +222,20 @@ def list_my_groups(
             Group.name,
             Group.description,
             func.count(GroupMembership.user_id).label("member_count"),
+            my_membership.role.label("my_role"),
         )
         .join(GroupMembership, GroupMembership.group_id == Group.id)
-        .where(Group.id.in_(my_group_ids))
-        .group_by(Group.id, Group.name, Group.description)
+        .join(my_membership, my_membership.group_id == Group.id)
+        .where(
+            Group.id.in_(my_group_ids),
+            my_membership.user_id == user.id,
+        )
+        .group_by(
+            Group.id,
+            Group.name,
+            Group.description,
+            my_membership.role,
+        )
         .order_by(Group.id)
     )
 
@@ -396,6 +407,91 @@ def remove_group_member(
     db.commit()
     return Response(status_code=204)
 
+@app.delete("/groups/{group_id}", status_code=204, response_class=Response)
+def delete_group(
+    group_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    group = db.get(Group, group_id, with_for_update=True)
+    membership = db.get(GroupMembership, (group_id, user.id))
+
+    if group is None or membership is None:
+        raise HTTPException(status_code=404, detail="Группа не найдена")
+
+    if membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Только владелец может удалить группу",
+        )
+
+    materials = db.scalars(
+        select(Material).where(Material.group_id == group_id)
+    ).all()
+
+    if materials:
+        materials_dir = os.environ.get("MATERIALS_DIR")
+        if not materials_dir:
+            raise HTTPException(
+                status_code=503,
+                detail="Хранилище материалов недоступно. Повтори удаление позже.",
+            )
+
+        try:
+            storage_dir = Path(materials_dir).resolve(strict=True)
+        except OSError as error:
+            raise HTTPException(
+                status_code=503,
+                detail="Хранилище материалов недоступно. Повтори удаление позже.",
+            ) from error
+
+        for material in materials:
+            storage_key = material.storage_key
+            if not storage_key or Path(storage_key).name != storage_key:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Некорректное имя файла в хранилище",
+                )
+
+            stored_path = (storage_dir / storage_key).resolve()
+            if stored_path.parent != storage_dir:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Некорректный путь файла в хранилище",
+                )
+            material.delete_pending = True
+
+        # Сначала фиксируем состояние удаления. Если хранилище временно
+        # недоступно, запрос можно безопасно повторить.
+        db.commit()
+
+        for material in materials:
+            try:
+                (storage_dir / material.storage_key).resolve().unlink(missing_ok=True)
+            except OSError as error:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Не удалось удалить файлы группы. Повтори удаление позже.",
+                ) from error
+
+    question_ids = select(Question.id).where(Question.group_id == group_id)
+    meeting_ids = select(Meeting.id).where(Meeting.group_id == group_id)
+
+    db.execute(delete(Answer).where(Answer.question_id.in_(question_ids)))
+    db.execute(delete(Question).where(Question.group_id == group_id))
+    db.execute(delete(Material).where(Material.group_id == group_id))
+    db.execute(delete(Note).where(Note.group_id == group_id))
+    db.execute(
+        delete(MeetingAttendee).where(MeetingAttendee.meeting_id.in_(meeting_ids))
+    )
+    db.execute(delete(Meeting).where(Meeting.group_id == group_id))
+    db.execute(delete(GroupMembership).where(GroupMembership.group_id == group_id))
+    db.delete(group)
+    db.commit()
+
+    return Response(status_code=204)
+
+
 @app.post("/groups/{group_id}/questions", status_code=201, response_model=QuestionRead)
 def create_question(
     group_id: int,
@@ -467,6 +563,34 @@ def get_accessible_question_id(question_id: int, user_id: int, db: Session, *, f
         raise HTTPException(status_code=404, detail="Вопрос не найден")
 
     return target_question_id
+
+@app.delete("/questions/{question_id}", status_code=204, response_class=Response)
+def delete_question(
+    question_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    question = db.scalar(
+        select(Question).where(Question.id == question_id).with_for_update()
+    )
+    if question is None:
+        raise HTTPException(status_code=404, detail="Вопрос не найден")
+
+    membership = db.get(GroupMembership, (question.group_id, user.id))
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Вопрос не найден")
+
+    if question.author_id != user.id and membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Удалить вопрос может только автор или владелец группы",
+        )
+
+    db.execute(delete(Answer).where(Answer.question_id == question_id))
+    db.delete(question)
+    db.commit()
+    return Response(status_code=204)
+
 
 @app.post("/questions/{question_id}/answers", status_code=201, response_model=AnswerRead)
 def create_answer(
@@ -739,6 +863,33 @@ def list_group_notes(
     )
     return db.execute(query).mappings().all()
 
+@app.delete("/notes/{note_id}", status_code=204, response_class=Response)
+def delete_note(
+    note_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    note = db.scalar(
+        select(Note).where(Note.id == note_id).with_for_update()
+    )
+    if note is None:
+        raise HTTPException(status_code=404, detail="Конспект не найден")
+
+    membership = db.get(GroupMembership, (note.group_id, user.id))
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Конспект не найден")
+
+    if note.author_id != user.id and membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Удалить конспект может только автор или владелец группы",
+        )
+
+    db.delete(note)
+    db.commit()
+    return Response(status_code=204)
+
+
 NOTE_PROTOCOL = "studybuddy-notes-v1"
 
 
@@ -976,4 +1127,34 @@ def cancel_attendance(
     db.execute(delete_query)
     db.commit()
 
+    return Response(status_code=204)
+
+
+@app.delete("/meetings/{meeting_id}", status_code=204, response_class=Response)
+def delete_meeting(
+    meeting_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    meeting = db.scalar(
+        select(Meeting).where(Meeting.id == meeting_id).with_for_update()
+    )
+    if meeting is None:
+        raise HTTPException(status_code=404, detail="Встреча не найдена")
+
+    membership = db.get(GroupMembership, (meeting.group_id, user.id))
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Встреча не найдена")
+
+    if meeting.author_id != user.id and membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Удалить встречу может только её автор или владелец группы",
+        )
+
+    db.execute(
+        delete(MeetingAttendee).where(MeetingAttendee.meeting_id == meeting_id)
+    )
+    db.delete(meeting)
+    db.commit()
     return Response(status_code=204)

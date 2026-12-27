@@ -4,7 +4,9 @@ import StarterKit from '@tiptap/starter-kit';
 import Collaboration from '@tiptap/extension-collaboration';
 import * as Y from 'yjs';
 
-import { getGroupNotes } from '../utils/notes-api.js';
+import { deleteNote, getGroupNotes } from '../utils/notes-api.js';
+import { getCurrentUser } from '../api/groups-api.js';
+import { getGroup } from '../api/questions-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -28,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const editorContent = document.getElementById('note-editor-content');
     const editorError = document.getElementById('editor-error');
     const toolbar = document.getElementById('note-toolbar');
+    const deleteNoteButton = document.getElementById('delete-note-button');
 
     const toolbarButtons = [
         ...toolbar.querySelectorAll('[data-editor-command]'),
@@ -343,6 +346,7 @@ document.addEventListener('DOMContentLoaded', () => {
             noteTitle.textContent = title;
             breadcrumbTitle.textContent = title;
             document.title = `${title} · StudyBuddy`;
+            deleteNoteButton.hidden = false;
 
             setConnectionStatus('Демо-режим — без подключения к серверу.');
 
@@ -351,7 +355,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            const notes = await getGroupNotes(groupId);
+            const [notes, group, user] = await Promise.all([
+                getGroupNotes(groupId),
+                getGroup(groupId),
+                getCurrentUser().catch(() => null),
+            ]);
 
             if (!Array.isArray(notes)) {
                 throw new Error(
@@ -372,6 +380,8 @@ document.addEventListener('DOMContentLoaded', () => {
             noteTitle.textContent = note.title;
             breadcrumbTitle.textContent = note.title;
             document.title = `${note.title} · StudyBuddy`;
+            deleteNoteButton.hidden = !user
+                || (user.id !== note.author_id && group.my_role !== 'owner');
 
             connectWebSocket();
         } catch (error) {
@@ -382,6 +392,41 @@ document.addEventListener('DOMContentLoaded', () => {
             setConnectionStatus('Не удалось открыть документ.');
         }
     }
+
+    deleteNoteButton.addEventListener('click', async () => {
+        if (!window.confirm('Удалить конспект вместе со всем его содержимым? Это действие нельзя отменить.')) return;
+
+        deleteNoteButton.disabled = true;
+        deleteNoteButton.textContent = 'Удаляем…';
+        try {
+            if (isDemoMode) {
+                localStorage.removeItem(demoStorageKey);
+                const listKey = `studybuddy-demo-notes:${groupId}`;
+                try {
+                    const stored = JSON.parse(localStorage.getItem(listKey) || 'null');
+                    const initialNotes = [
+                        { id: 101, title: 'Основы программирования', created_at: '2026-12-20T12:00:00Z' },
+                        { id: 102, title: 'Конспект по базам данных', created_at: '2026-12-21T14:30:00Z' },
+                        { id: 103, title: 'Подготовка к экзамену', created_at: '2026-12-22T16:00:00Z' },
+                    ];
+                    const notes = Array.isArray(stored) ? stored : initialNotes;
+                    localStorage.setItem(
+                        listKey,
+                        JSON.stringify(notes.filter((item) => Number(item.id) !== noteId)),
+                    );
+                } catch {
+                    // Invalid demo list data is ignored; the editor content is still removed.
+                }
+            } else {
+                await deleteNote(noteId);
+            }
+            window.location.replace(backLink.href);
+        } catch (error) {
+            showEditorError(error?.message || 'Не удалось удалить конспект.');
+            deleteNoteButton.disabled = false;
+            deleteNoteButton.textContent = 'Удалить конспект';
+        }
+    });
 
     window.addEventListener('pagehide', () => {
         pageIsClosing = true;

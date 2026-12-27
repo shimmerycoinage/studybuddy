@@ -40,7 +40,10 @@
           </header>
           <h1 class="question-detail__title">Вопрос</h1>
           <p class="question-detail__body" id="question-body"></p>
-          <div class="question-detail__actions"><button class="btn btn-primary" id="resolve-question" type="button" hidden>Отметить решённым</button></div>
+          <div class="question-detail__actions">
+            <button class="btn btn-primary" id="resolve-question" type="button" hidden>Отметить решённым</button>
+            <button class="btn btn-danger" id="delete-question" type="button" hidden>Удалить вопрос</button>
+          </div>
         </article>
         <section class="question-answers" id="answers-section" aria-labelledby="answers-title" hidden>
           <header class="question-answers__heading"><h2 id="answers-title">Ответы</h2><span id="answer-count"></span></header>

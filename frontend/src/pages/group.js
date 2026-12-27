@@ -2,9 +2,9 @@ import { setGroupNavigation } from '../utils/group-navigation.js';
 import { mountQuestions } from '../components/discussion.jsx';
 import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
-import { createQuestion, getGroup, getQuestionAnswers, getQuestions } from '../api/questions-api.js';
+import { createQuestion, deleteQuestion, getGroup, getQuestionAnswers, getQuestions } from '../api/questions-api.js';
 import { downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../api/materials-api.js';
-import { createNote, getGroupNotes } from '../utils/notes-api.js';
+import { createNote, deleteNote, getGroupNotes } from '../utils/notes-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const isDemoMode =
@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const pageSize = 20;
   let currentUser = null;
+  let currentGroup = null;
   let currentStatus = 'all';
   let currentPage = 1;
   let hasMore = false;
@@ -274,9 +275,44 @@ document.addEventListener('DOMContentLoaded', () => {
     link.append(title, date);
     card.append(link);
 
+    const canDelete = isDemoMode
+      || note.author_id === currentUser?.id
+      || currentGroup?.my_role === 'owner';
+
+    if (canDelete) {
+      const deleteButton = document.createElement('button');
+      deleteButton.className = 'note-card__delete';
+      deleteButton.type = 'button';
+      deleteButton.textContent = 'Удалить';
+      deleteButton.setAttribute('aria-label', `Удалить конспект «${note.title}»`);
+      deleteButton.addEventListener('click', () => removeNote(note, deleteButton));
+      card.append(deleteButton);
+    }
+
     return card;
   }
 
+
+  async function removeNote(note, button) {
+    if (!window.confirm(`Удалить конспект «${note.title}»? Все его записи будут удалены без возможности восстановления.`)) return;
+
+    button.disabled = true;
+    button.textContent = 'Удаляем…';
+    try {
+      if (isDemoMode) {
+        demoNotes = demoNotes.filter((item) => item.id !== note.id);
+        saveDemoNotes();
+      } else {
+        await deleteNote(note.id);
+      }
+      await loadNotes();
+    } catch (error) {
+      showNotesStatus(readableError(error, 'Не удалось удалить конспект.'), { error: true, retry: true });
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Удалить';
+    }
+  }
 
   async function loadNotes() {
     const sequence = ++noteLoadSequence;
@@ -489,8 +525,22 @@ document.addEventListener('DOMContentLoaded', () => {
     questionStatus.hidden = false;
   }
 
+  async function removeQuestion(question) {
+    if (!window.confirm('Удалить этот вопрос вместе со всеми ответами? Это действие нельзя отменить.')) return;
+
+    try {
+      await deleteQuestion(question.id);
+      await loadQuestions();
+    } catch (error) {
+      showQuestionStatus(readableError(error, 'Не удалось удалить вопрос.'), { error: true });
+    }
+  }
+
   function renderQuestionList() {
-    updateQuestions(renderedQuestions, currentUser);
+    updateQuestions(renderedQuestions, currentUser, {
+      groupRole: currentGroup?.my_role,
+      onDelete: removeQuestion,
+    });
     questionList.hidden = false;
     questionStatus.hidden = true;
     loadMoreButton.hidden = !hasMore;
@@ -577,12 +627,14 @@ document.addEventListener('DOMContentLoaded', () => {
         name: 'Демо-группа StudyBuddy',
         description: 'Пространство для совместной учёбы и создания конспектов.',
         member_count: 4,
+        my_role: 'owner',
       };
 
       currentUser = {
         id: 1,
         name: 'Демо-пользователь',
       };
+      currentGroup = demoGroup;
 
       groupName.textContent = demoGroup.name;
       groupBreadcrumbName.textContent = demoGroup.name;
@@ -601,6 +653,7 @@ document.addEventListener('DOMContentLoaded', () => {
         getCurrentUser().catch(() => null),
       ]);
       currentUser = user;
+      currentGroup = group;
       groupName.textContent = group.name;
       groupBreadcrumbName.textContent = group.name;
       groupDescription.textContent = group.description || 'Описание для этой группы пока не добавлено.';

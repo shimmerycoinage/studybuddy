@@ -2,7 +2,7 @@ import { setGroupNavigation } from '../utils/group-navigation.js';
 import { mountAnswers } from '../components/discussion.jsx';
 import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
-import { createAnswer, getGroup, getQuestionAnswers, getQuestions, resolveQuestion } from '../api/questions-api.js';
+import { createAnswer, deleteQuestion, getGroup, getQuestionAnswers, getQuestions, resolveQuestion } from '../api/questions-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!isAuthenticated()) {
@@ -24,7 +24,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const answerError = document.getElementById('answer-error');
   const answerSubmit = document.getElementById('answer-submit');
   const resolveButton = document.getElementById('resolve-question');
+  const deleteButton = document.getElementById('delete-question');
   let question;
+  let currentGroup;
   let answers = [];
 
   function showError(message, retry = true) {
@@ -57,7 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAnswers(answers);
   }
 
-  function renderQuestion(user) {
+  function renderQuestion(user, group) {
+    currentGroup = group;
     document.title = `Вопрос — ${question.body.slice(0, 60)} · StudyBuddy`;
     document.querySelector('.question-detail__title').textContent = question.is_resolved ? 'Решённый вопрос' : 'Вопрос';
     document.getElementById('question-author').textContent = user?.id === question.author_id && user?.name ? user.name : `Автор #${question.author_id}`;
@@ -69,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.textContent = question.is_resolved ? 'Решён' : 'Открыт';
     state.classList.toggle('question-detail__badge--resolved', question.is_resolved);
     resolveButton.hidden = !user || user.id !== question.author_id || question.is_resolved;
+    deleteButton.hidden = !user || (user.id !== question.author_id && group?.my_role !== 'owner');
   }
 
   async function findQuestion() {
@@ -104,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('question-group-link').href = groupHref;
       document.getElementById('question-group-link').textContent = group.name;
       document.getElementById('question-back').href = `${groupHref}#questions`;
-      renderQuestion(user);
+      renderQuestion(user, group);
       renderAnswers();
       status.hidden = true;
       detail.hidden = false;
@@ -140,13 +144,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  deleteButton.addEventListener('click', async () => {
+    if (!question || !window.confirm('Удалить вопрос вместе со всеми ответами? Это действие нельзя отменить.')) return;
+
+    deleteButton.disabled = true;
+    deleteButton.textContent = 'Удаляем…';
+    answerError.hidden = true;
+    try {
+      await deleteQuestion(questionId);
+      window.location.replace(`/src/pages/group.html?id=${encodeURIComponent(groupId)}#questions`);
+    } catch (error) {
+      answerError.textContent = error?.message || 'Не удалось удалить вопрос.';
+      answerError.hidden = false;
+      deleteButton.disabled = false;
+      deleteButton.textContent = 'Удалить вопрос';
+    }
+  });
+
   resolveButton.addEventListener('click', async () => {
     resolveButton.disabled = true;
     resolveButton.textContent = 'Сохраняем…';
     answerError.hidden = true;
     try {
       question = await resolveQuestion(questionId);
-      renderQuestion(await getCurrentUser().catch(() => null));
+      renderQuestion(await getCurrentUser().catch(() => null), currentGroup);
     } catch (error) {
       answerError.textContent = error?.message || 'Не удалось изменить статус вопроса.';
       answerError.hidden = false;

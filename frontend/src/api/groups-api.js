@@ -38,6 +38,20 @@ export const joinGroup = (inviteCode) => request('/groups/join', {
   body: JSON.stringify({ invite_code: inviteCode }),
 });
 
+export const leaveGroup = (groupId, newOwnerId = null) => {
+  const query = newOwnerId === null
+    ? ''
+    : `?new_owner_id=${encodeURIComponent(newOwnerId)}`;
+  return request(`/groups/${encodeURIComponent(groupId)}/membership${query}`, {
+    method: 'DELETE',
+  });
+};
+
+export const deleteGroup = (groupId) => request(
+  `/groups/${encodeURIComponent(groupId)}`,
+  { method: 'DELETE' },
+);
+
 export const getUpcomingMeetings = (signal) => request('/me/meetings/upcoming', { signal });
 
 export const createMeeting = (groupId, title, startsAt) => request('/groups/' + groupId + '/meetings', {

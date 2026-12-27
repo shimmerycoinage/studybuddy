@@ -37,6 +37,7 @@ class GroupListItem(BaseModel):
     name: str
     description: str | None
     member_count: int
+    my_role: Literal["owner", "member"]
 
 class GroupJoin(BaseModel):
     invite_code: str = Field(min_length=1)
