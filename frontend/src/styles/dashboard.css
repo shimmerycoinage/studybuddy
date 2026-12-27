@@ -95,14 +95,25 @@
   padding: var(--space-16) 0;
   border-bottom: 1px solid var(--color-border);
 }
-.workspace-list li { justify-content: space-between; }
+.workspace-list li {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.workspace-list li > a {
+  min-width: 0;
+  flex: 1 1 320px;
+}
 .workspace-list li strong { flex-shrink: 0; }
 .workspace-list li p { flex: 1; }
 .workspace-list li span, .meeting-slots p {
   color: var(--color-muted);
   font-size: var(--fs-caption);
 }
-.workspace-list li span { max-width: 35%; text-align: right; }
+.workspace-list li > span {
+  max-width: 45%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
 .meeting-slots time {
   display: grid;
   flex: 0 0 68px;
