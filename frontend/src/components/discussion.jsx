@@ -9,7 +9,7 @@ function PublishedAt({ value, className }) {
   </time>;
 }
 
-function QuestionItem({ question, answerCount, currentUser }) {
+function QuestionItem({ question, answerCount, currentUser, groupRole, onDelete }) {
   const variant = question.is_resolved ? 'resolved' :
     answerCount === 0 ? 'unanswered' : answerCount > 0 ? 'answered' : 'standard';
   const labels = {
@@ -28,14 +28,31 @@ function QuestionItem({ question, answerCount, currentUser }) {
     </h3>
     <div className="question-item__footer">
       <span className="question-item__badge">{labels[variant]}</span>
+      {(currentUser?.id === question.author_id || groupRole === 'owner') && onDelete && (
+        <button
+          className="question-item__delete"
+          type="button"
+          onClick={() => onDelete(question)}
+          aria-label="Удалить вопрос"
+        >
+          Удалить
+        </button>
+      )}
     </div>
   </article>;
 }
 
 export function mountQuestions(container) {
   const root = createRoot(container);
-  return (items, currentUser) => root.render(items.map(({ question, answerCount }) =>
-    <QuestionItem key={question.id} question={question} answerCount={answerCount} currentUser={currentUser} />
+  return (items, currentUser, { groupRole, onDelete } = {}) => root.render(items.map(({ question, answerCount }) =>
+    <QuestionItem
+      key={question.id}
+      question={question}
+      answerCount={answerCount}
+      currentUser={currentUser}
+      groupRole={groupRole}
+      onDelete={onDelete}
+    />
   ));
 }
 
