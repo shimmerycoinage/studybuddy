@@ -1,5 +1,12 @@
 import { mountDashboard } from '../components/dashboard.jsx';
-import { createGroup, getCurrentUser, getMyGroups, joinGroup } from '../api/groups-api.js';
+import {
+  createGroup,
+  deleteGroup,
+  getCurrentUser,
+  getMyGroups,
+  joinGroup,
+  leaveGroup,
+} from '../api/groups-api.js';
 import { isAuthenticated, logout, requireAuth } from '../utils/auth.js';
 import { getGroupDetails, getGroupMembers, removeGroupMember } from '../api/group-members-api.js';
 import { initializeMeetings } from './meetings-ui.js';
@@ -40,6 +47,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const memberConfirmationMessage = document.getElementById('member-confirmation-message');
   const memberConfirmationError = document.getElementById('member-confirmation-error');
   const confirmMemberRemovalButton = document.getElementById('confirm-member-removal');
+  const groupActionDialog = document.getElementById('group-action-dialog');
+  const groupActionTitle = document.getElementById('group-action-title');
+  const groupActionDescription = document.getElementById('group-action-description');
+  const groupActionTransferField = document.getElementById('group-action-transfer-field');
+  const groupActionNewOwner = document.getElementById('group-action-new-owner');
+  const groupActionTransferHelp = document.getElementById('group-action-transfer-help');
+  const groupActionError = document.getElementById('group-action-error');
+  const confirmGroupActionButton = document.getElementById('confirm-group-action');
 
   const sections = {
     groups: { title: 'Мои группы', description: 'Учитесь вместе и планируйте занятия' },
@@ -54,6 +69,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeGroupRole = 'member';
   let memberRequestSequence = 0;
   let pendingRemoval = null;
+  let pendingGroupAction = null;
+  let groupActionRequestSequence = 0;
 
   document.getElementById('logout-btn').addEventListener('click', logout);
 
@@ -144,6 +161,64 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${count} участников`;
   }
 
+  function closeGroupMenus(except = null) {
+    groupsGrid.querySelectorAll('.group-card__menu').forEach((menu) => {
+      if (menu === except) return;
+      const trigger = menu.querySelector('.group-card__menu-trigger');
+      const list = menu.querySelector('.group-card__menu-list');
+      list.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function createGroupMenu(group) {
+    const menu = document.createElement('div');
+    menu.className = 'group-card__menu';
+
+    const trigger = document.createElement('button');
+    trigger.className = 'group-card__menu-trigger';
+    trigger.type = 'button';
+    trigger.textContent = '⋯';
+    trigger.setAttribute('aria-label', `Действия с группой «${group.name}»`);
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+
+    const list = document.createElement('div');
+    list.className = 'group-card__menu-list';
+    list.setAttribute('role', 'menu');
+    list.hidden = true;
+
+    const addAction = (label, handler, destructive = false) => {
+      const button = document.createElement('button');
+      button.className = `group-card__menu-item${destructive ? ' group-card__menu-item--danger' : ''}`;
+      button.type = 'button';
+      button.setAttribute('role', 'menuitem');
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        closeGroupMenus();
+        handler();
+      });
+      list.append(button);
+    };
+
+    addAction('Участники', () => openMembersDialog(group));
+    addAction('Выйти из группы', () => openGroupActionDialog('leave', group));
+    if (group.my_role === 'owner') {
+      addAction('Удалить группу', () => openGroupActionDialog('delete', group), true);
+    }
+
+    trigger.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const willOpen = list.hidden;
+      closeGroupMenus(menu);
+      list.hidden = !willOpen;
+      trigger.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    menu.append(trigger, list);
+    return menu;
+  }
+
   function makeGroupCard(group, currentUser) {
     const card = document.createElement('article');
     card.className = 'group-card';
@@ -161,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
     groupLink.href = `/src/pages/group.html?id=${encodeURIComponent(group.id)}`;
     groupLink.textContent = group.name;
     titleElement.append(groupLink);
-    top.append(mark, titleElement);
+    top.append(mark, titleElement, createGroupMenu(group));
     card.append(top);
 
     if (group.description) {
@@ -210,14 +285,119 @@ document.addEventListener('DOMContentLoaded', () => {
     meeting.append(meetingMark, meetingText);
     card.append(meeting);
 
-    const manageMembersButton = document.createElement('button');
-    manageMembersButton.className = 'groups-secondary-button group-card__manage';
-    manageMembersButton.type = 'button';
-    manageMembersButton.textContent = 'Участники';
-    manageMembersButton.setAttribute('aria-label', `Открыть участников группы «${group.name}»`);
-    manageMembersButton.addEventListener('click', () => openMembersDialog(group));
-    card.append(manageMembersButton);
     return card;
+  }
+
+  function setGroupActionError(message) {
+    groupActionError.textContent = message;
+    groupActionError.hidden = !message;
+  }
+
+  async function openGroupActionDialog(action, group) {
+    const sequence = ++groupActionRequestSequence;
+    pendingGroupAction = { action, group };
+    setGroupActionError('');
+    groupActionTransferField.hidden = true;
+    groupActionNewOwner.replaceChildren();
+    groupActionNewOwner.disabled = false;
+    groupActionTransferHelp.classList.remove('group-action-dialog__help--warning');
+    confirmGroupActionButton.disabled = false;
+    confirmGroupActionButton.classList.toggle('btn-danger', action === 'delete');
+
+    if (action === 'delete') {
+      groupActionTitle.textContent = 'Удалить группу?';
+      groupActionDescription.textContent =
+        `Группа «${group.name}» будет удалена вместе с материалами, конспектами, вопросами, ответами и встречами. Это действие нельзя отменить.`;
+      confirmGroupActionButton.textContent = 'Удалить группу';
+    } else {
+      groupActionTitle.textContent = 'Выйти из группы?';
+      groupActionDescription.textContent =
+        `Вы потеряете доступ к материалам, конспектам, вопросам и встречам группы «${group.name}».`;
+      confirmGroupActionButton.textContent = 'Выйти из группы';
+
+      if (group.my_role === 'owner') {
+        groupActionDescription.textContent =
+          `Перед выходом из группы «${group.name}» нужно передать права владельца одному из участников.`;
+        groupActionTransferField.hidden = false;
+        groupActionNewOwner.disabled = true;
+        groupActionNewOwner.add(new Option('Загружаем участников…', ''));
+        groupActionTransferHelp.textContent = 'Выберите участника, который станет новым владельцем.';
+        confirmGroupActionButton.disabled = true;
+
+        groupActionDialog.showModal();
+        try {
+          const members = await getGroupMembers(group.id);
+          if (sequence !== groupActionRequestSequence) return;
+          const candidates = members.filter(
+            (member) => member.user_id !== signedInUser?.id && member.role === 'member',
+          );
+          groupActionNewOwner.replaceChildren();
+          groupActionNewOwner.add(new Option('Выберите участника', ''));
+
+          candidates.forEach((member) => {
+            groupActionNewOwner.add(new Option(
+              member.name?.trim() || `Участник #${member.user_id}`,
+              String(member.user_id),
+            ));
+          });
+
+          if (candidates.length === 0) {
+            groupActionNewOwner.disabled = true;
+            groupActionTransferHelp.textContent =
+              'Вы единственный участник. Пригласите кого-нибудь, чтобы передать права, или удалите группу.';
+            groupActionTransferHelp.classList.add('group-action-dialog__help--warning');
+          } else {
+            groupActionNewOwner.disabled = false;
+            groupActionTransferHelp.textContent =
+              'После передачи прав вы выйдете из группы, а выбранный участник станет владельцем.';
+          }
+        } catch (error) {
+          if (sequence !== groupActionRequestSequence) return;
+          groupActionTransferHelp.textContent =
+            error.message || 'Не удалось загрузить участников группы.';
+        }
+      }
+    }
+
+    if (!groupActionDialog.open) groupActionDialog.showModal();
+  }
+
+  async function confirmGroupAction() {
+    if (!pendingGroupAction) return;
+    const { action, group } = pendingGroupAction;
+    const newOwnerId = group.my_role === 'owner'
+      ? Number(groupActionNewOwner.value) || null
+      : null;
+
+    if (action === 'leave' && group.my_role === 'owner' && !newOwnerId) {
+      setGroupActionError('Выберите участника, которому будут переданы права владельца.');
+      return;
+    }
+
+    confirmGroupActionButton.disabled = true;
+    const originalText = action === 'delete' ? 'Удаляем…' : 'Выходим…';
+    confirmGroupActionButton.textContent = originalText;
+    setGroupActionError('');
+
+    try {
+      if (action === 'delete') {
+        await deleteGroup(group.id);
+      } else {
+        await leaveGroup(group.id, newOwnerId);
+      }
+      pendingGroupAction = null;
+      groupActionDialog.close();
+      await loadGroups();
+    } catch (error) {
+      setGroupActionError(error.message || 'Не удалось выполнить действие с группой.');
+    } finally {
+      confirmGroupActionButton.disabled = false;
+      if (pendingGroupAction?.action === 'delete') {
+        confirmGroupActionButton.textContent = 'Удалить группу';
+      } else {
+        confirmGroupActionButton.textContent = 'Выйти из группы';
+      }
+    }
   }
 
   function showMembersStatus(message, { error = false, retry = false } = {}) {
@@ -504,6 +684,21 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   document.getElementById('create-group-top').addEventListener('click', () => openGroupDialog('create'));
+  document.getElementById('close-group-action').addEventListener('click', () => groupActionDialog.close());
+  document.getElementById('cancel-group-action').addEventListener('click', () => groupActionDialog.close());
+  confirmGroupActionButton.addEventListener('click', confirmGroupAction);
+  groupActionDialog.addEventListener('close', () => {
+    groupActionRequestSequence += 1;
+    pendingGroupAction = null;
+    setGroupActionError('');
+  });
+  groupActionDialog.addEventListener('click', (event) => {
+    if (event.target === groupActionDialog) groupActionDialog.close();
+  });
+  document.addEventListener('click', () => closeGroupMenus());
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeGroupMenus();
+  });
   document.getElementById('close-members-dialog').addEventListener('click', () => membersDialog.close());
   document.getElementById('cancel-member-removal').addEventListener('click', () => {
     pendingRemoval = null;
