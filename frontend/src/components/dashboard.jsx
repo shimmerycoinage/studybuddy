@@ -49,20 +49,37 @@ function Dashboard({ section, selected, groups, failed, retry }) {
 }
 
 function GroupContent({ groups, section, selected }) {
-  const group = groups.find(g => String(g.id) === selected) || groups[0];
   const questions = section === 'questions';
+  const selectedGroup = groups.find(g => String(g.id) === selected);
+  const showAllGroups = questions && !selectedGroup;
+  const group = selectedGroup || groups[0];
   const href = '/src/pages/group.html?id=' + group.id + '#' + section;
+
+  function changeGroup(value) {
+    location.hash = value === 'all' ? section : section + '?group=' + value;
+  }
+
   return <section className="workspace">
     <div className="workspace-tools">
-      <label>Учебная группа
-        <select value={group.id} onChange={event => { location.hash = section + '?group=' + event.target.value; }}>
+      <label>{questions ? 'Учебные группы' : 'Учебная группа'}
+        <select value={showAllGroups ? 'all' : String(group.id)} onChange={event => changeGroup(event.target.value)}>
+          {questions && <option value="all">Все группы</option>}
           {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
         </select>
       </label>
-      <a className="groups-secondary-button" href={href}>{questions ? 'Все вопросы и публикация' : 'Все материалы и загрузка'} ↗</a>
+      {(!questions || !showAllGroups) &&
+        <a className="groups-secondary-button" href={href}>
+          {questions ? 'Все вопросы и публикация' : 'Все материалы и загрузка'} ↗
+        </a>}
     </div>
-    <h2>{questions ? 'Вопросы группы' : 'Файлы группы'}</h2>
-    <GroupItems key={group.id} groupId={group.id} questions={questions} href={href} groupRole={group.my_role} />
+    <h2>{questions ? (showAllGroups ? 'Вопросы всех групп' : 'Вопросы группы') : 'Файлы группы'}</h2>
+    <GroupItems
+      key={questions ? (showAllGroups ? 'all-groups' : 'questions-' + group.id) : 'materials-' + group.id}
+      groupId={showAllGroups ? null : group.id}
+      groups={groups}
+      questions={questions}
+      href={href}
+    />
   </section>;
 }
 
@@ -72,7 +89,7 @@ const QUESTION_FILTERS = [
   { value: 'resolved', label: 'Решённые' },
 ];
 
-function GroupItems({ groupId, questions, href, groupRole }) {
+function GroupItems({ groupId, groups, questions, href }) {
   const [attempt, setAttempt] = useState(0);
   const [items, setItems] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -85,16 +102,40 @@ function GroupItems({ groupId, questions, href, groupRole }) {
     setItems(null);
     setFailed(false);
     setActionError('');
-    if (questions) getCurrentUser().then(user => { if (current) setCurrentUser(user); }).catch(() => {});
+
+    if (questions) {
+      getCurrentUser()
+        .then(user => { if (current) setCurrentUser(user); })
+        .catch(() => {});
+    }
+
+    const targetGroups = questions
+      ? (groupId === null ? groups : groups.filter(group => group.id === groupId))
+      : groups.filter(group => group.id === groupId);
+
     const request = questions
-      ? getAllGroupQuestions(groupId, { status: questionStatus })
+      ? Promise.all(targetGroups.map(async group => {
+        const rows = await getAllGroupQuestions(group.id, { status: questionStatus });
+        return rows.map(row => ({
+          ...row,
+          group_id: group.id,
+          group_name: group.name,
+          group_role: group.my_role,
+        }));
+      })).then(groupRows => groupRows.flat().sort((a, b) => {
+        const aTime = new Date(a.created_at).getTime();
+        const bTime = new Date(b.created_at).getTime();
+        return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
+      }))
       : getGroupMaterials(groupId);
+
     request.then(rows => {
-      if (!Array.isArray(rows)) throw new Error();
+      if (!Array.isArray(rows)) throw new Error('Сервер вернул некорректный список.');
       if (current) setItems(rows);
     }).catch(() => { if (current) setFailed(true); });
+
     return () => { current = false; };
-  }, [attempt, groupId, questions, questionStatus]);
+  }, [attempt, groupId, groups, questions, questionStatus]);
 
   const filters = questions && (
     <div className="workspace-question-filters" role="group" aria-label="Фильтр вопросов">
@@ -112,14 +153,14 @@ function GroupItems({ groupId, questions, href, groupRole }) {
     </div>
   );
 
-  if (failed) return <>{filters}<p role="alert">Не удалось загрузить список. <button className="groups-secondary-button" onClick={() => setAttempt(n => n + 1)}>Повторить</button></p></>;
+  if (failed) return <>{filters}<p role="alert">Не удалось загрузить список. <button className="groups-secondary-button" type="button" onClick={() => setAttempt(n => n + 1)}>Повторить</button></p></>;
   if (!items) return <>{filters}<p role="status">Загружаем…</p></>;
   if (!items.length) {
-    const message = !questions || questionStatus === 'all'
-      ? (questions ? 'В группе ещё нет вопросов.' : 'В группе пока нет файлов.')
-      : questionStatus === 'unanswered'
-        ? 'Все вопросы уже получили ответы.'
-        : 'Решённых вопросов пока нет.';
+    const message = !questions
+      ? 'В группе пока нет файлов.'
+      : groupId === null
+        ? (questionStatus === 'all' ? 'В ваших группах пока нет вопросов.' : questionStatus === 'unanswered' ? 'Во всех группах нет вопросов без ответа.' : 'Решённых вопросов пока нет.')
+        : (questionStatus === 'all' ? 'В группе ещё нет вопросов.' : questionStatus === 'unanswered' ? 'Все вопросы уже получили ответы.' : 'Решённых вопросов пока нет.');
     return <>{filters}<p>{message}</p></>;
   }
 
@@ -139,11 +180,11 @@ function GroupItems({ groupId, questions, href, groupRole }) {
     {actionError && <p role="alert">{actionError}</p>}
     <ul className="workspace-list">{items.map(row =>
       <li key={row.id}>
-        <a href={questions ? '/src/pages/question.html?group_id=' + groupId + '&id=' + row.id : href + '-' + row.id}>
+        <a href={questions ? '/src/pages/question.html?group_id=' + row.group_id + '&id=' + row.id : href + '-' + row.id}>
           {questions ? row.body : row.original_name}
         </a>
-        <span>{questions ? (row.is_resolved ? 'Решён' : 'Открыт') : row.author_name}</span>
-        {questions && (currentUser?.id === row.author_id || groupRole === 'owner') &&
+        <span>{questions ? row.group_name + ' · ' + (row.is_resolved ? 'Решён' : 'Открыт') : row.author_name}</span>
+        {questions && (currentUser?.id === row.author_id || row.group_role === 'owner') &&
           <button className="content-delete-button" type="button" onClick={() => removeQuestion(row)}>Удалить</button>}
       </li>
     )}</ul>

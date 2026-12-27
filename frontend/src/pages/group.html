@@ -49,7 +49,7 @@
       <nav class="group-tabs" aria-label="Разделы группы">
         <a href="#questions" data-group-tab="questions" aria-current="page">Вопросы</a>
         <a href="#materials" data-group-tab="materials">Материалы</a>
-        <a id="group-meetings" href="/src/pages/groups.html#meetings">Встречи</a>
+        <a id="group-meetings" href="#meetings" data-group-tab="meetings">Встречи</a>
         <a href="#notes" data-group-tab="notes">Конспекты</a>
       </nav>
 
@@ -100,6 +100,20 @@
           <p>Загружаем материалы…</p>
         </div>
         <div class="material-list" id="material-list" aria-label="Файлы группы" hidden></div>
+      </section>
+
+      <section class="group-meetings" id="meetings" aria-labelledby="group-meetings-title" hidden>
+        <header class="group-meetings__header">
+          <div>
+            <h2 id="group-meetings-title">Встречи</h2>
+            <p>Расписание встреч именно этой учебной группы.</p>
+          </div>
+        </header>
+
+        <div class="meetings-status" id="group-meetings-status" role="status" aria-live="polite" aria-busy="true">
+          <p>Загружаем встречи…</p>
+        </div>
+        <div class="meetings-list" id="group-meetings-list" aria-label="Встречи группы" hidden></div>
       </section>
 
       <section class="group-notes" id="notes" aria-labelledby="notes-title" hidden>

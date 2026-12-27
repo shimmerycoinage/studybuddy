@@ -5,6 +5,7 @@ import { isAuthenticated, requireAuth } from '../utils/auth.js';
 import { createQuestion, deleteQuestion, getAllGroupQuestions, getGroup, getQuestionAnswers } from '../api/questions-api.js';
 import { deleteMaterial, downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../api/materials-api.js';
 import { createNote, deleteNote, getGroupNotes } from '../utils/notes-api.js';
+import { getGroupMeetings } from '../utils/meetings-api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   const isDemoMode =
@@ -17,7 +18,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const groupId = Number(new URLSearchParams(window.location.search).get('id'));
   setGroupNavigation(groupId);
-  document.getElementById('group-meetings').href = '/src/pages/groups.html#meetings?group=' + groupId;
   const groupName = document.getElementById('group-name');
   const groupBreadcrumbName = document.getElementById('group-breadcrumb-name');
   const groupDescription = document.getElementById('group-description');
@@ -30,6 +30,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const questionsSection = document.getElementById('questions');
   const materialsSection = document.getElementById('materials');
   const notesSection = document.getElementById('notes');
+  const meetingsSection = document.getElementById('meetings');
+  const groupMeetingsStatus = document.getElementById('group-meetings-status');
+  const groupMeetingsList = document.getElementById('group-meetings-list');
   const notesStatus = document.getElementById('notes-status');
   const notesList = document.getElementById('notes-list');
   const createNoteButton = document.getElementById('create-note-button');
@@ -54,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let questionLoadSequence = 0;
   let materialLoadSequence = 0;
   let noteLoadSequence = 0;
+  let meetingLoadSequence = 0;
   const demoNotesStorageKey = `studybuddy-demo-notes:${groupId}`;
 
   const defaultDemoNotes = [
@@ -476,9 +480,116 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function showGroupMeetingsStatus(message, { error = false, retry = false, busy = false } = {}) {
+    groupMeetingsStatus.replaceChildren();
+    groupMeetingsStatus.hidden = false;
+    groupMeetingsStatus.className = `meetings-status${error ? ' meetings-status--error' : ''}`;
+    groupMeetingsStatus.setAttribute('aria-busy', String(busy));
+
+    const text = document.createElement('p');
+    text.textContent = message;
+    groupMeetingsStatus.append(text);
+
+    if (retry) {
+      const button = document.createElement('button');
+      button.className = 'groups-secondary-button';
+      button.type = 'button';
+      button.textContent = 'Повторить';
+      button.addEventListener('click', loadGroupMeetings);
+      groupMeetingsStatus.append(button);
+    }
+  }
+
+  function createGroupMeetingCard(meeting) {
+    const card = document.createElement('article');
+    card.className = 'meeting-card';
+
+    const top = document.createElement('div');
+    top.className = 'meeting-card__topline';
+
+    const content = document.createElement('div');
+    const title = document.createElement('h3');
+    title.className = 'meeting-card__title';
+    title.textContent = meeting.title || 'Встреча без названия';
+
+    const date = document.createElement('time');
+    date.className = 'meeting-card__date';
+    date.dateTime = meeting.starts_at || '';
+
+    const startsAt = meeting.starts_at ? new Date(meeting.starts_at) : null;
+    const validDate = startsAt && Number.isFinite(startsAt.getTime());
+    date.textContent = validDate
+      ? new Intl.DateTimeFormat('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(startsAt)
+      : 'Дата и время не указаны';
+
+    content.append(title, date);
+
+    const status = document.createElement('span');
+    status.className = 'meeting-card__status';
+    status.textContent = !validDate
+      ? 'Дата не указана'
+      : startsAt.getTime() <= Date.now()
+        ? 'Началась'
+        : 'Запланирована';
+
+    top.append(content, status);
+
+    const attendees = document.createElement('p');
+    attendees.className = 'meeting-card__attendees';
+    attendees.textContent = `Участников: ${meeting.attendee_count ?? 0}`;
+
+    card.append(top, attendees);
+    return card;
+  }
+
+  async function loadGroupMeetings() {
+    const sequence = ++meetingLoadSequence;
+    groupMeetingsList.replaceChildren();
+    groupMeetingsList.hidden = true;
+    showGroupMeetingsStatus('Загружаем встречи…', { busy: true });
+
+    try {
+      const meetings = isDemoMode ? [] : await getGroupMeetings(groupId);
+      if (sequence !== meetingLoadSequence) return;
+      if (!Array.isArray(meetings)) {
+        throw new Error('Сервер вернул некорректный список встреч.');
+      }
+
+      const sorted = [...meetings].sort((a, b) => {
+        const aTime = new Date(a.starts_at).getTime();
+        const bTime = new Date(b.starts_at).getTime();
+        return (Number.isFinite(aTime) ? aTime : Infinity)
+          - (Number.isFinite(bTime) ? bTime : Infinity);
+      });
+
+      if (sorted.length === 0) {
+        showGroupMeetingsStatus('В этой группе пока нет запланированных встреч.');
+        return;
+      }
+
+      groupMeetingsList.replaceChildren(
+        ...sorted.map(createGroupMeetingCard),
+      );
+      groupMeetingsStatus.hidden = true;
+      groupMeetingsList.hidden = false;
+    } catch (error) {
+      if (sequence !== meetingLoadSequence) return;
+      showGroupMeetingsStatus(
+        readableError(error, 'Не удалось загрузить встречи этой группы.'),
+        { error: true, retry: true },
+      );
+    }
+  }
+
   function activateGroupTab() {
     const requestedTab = window.location.hash.slice(1);
-    const availableTabs = new Set(['questions', 'materials', 'notes']);
+    const availableTabs = new Set(['questions', 'materials', 'meetings', 'notes']);
 
     const activeTab = availableTabs.has(requestedTab)
       ? requestedTab
@@ -489,6 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
     questionsSection.hidden = activeTab !== 'questions';
     materialsSection.hidden = activeTab !== 'materials';
     notesSection.hidden = activeTab !== 'notes';
+    meetingsSection.hidden = activeTab !== 'meetings';
     groupTabs.forEach((tab) => {
       if (tab.dataset.groupTab === activeTab) {
         tab.setAttribute('aria-current', 'page');
@@ -501,6 +613,8 @@ document.addEventListener('DOMContentLoaded', () => {
       loadMaterials();
     } else if (activeTab === 'notes') {
       loadNotes();
+    } else if (activeTab === 'meetings') {
+      loadGroupMeetings();
     } else {
       loadQuestions();
     }
