@@ -38,8 +38,14 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font: inherit;
   line-height: 1.2;
   vertical-align: middle;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--color-accent-ring);
+  outline-offset: 2px;
 }
 
 /* Shared destructive action button. Keep this in the global stylesheet so it
