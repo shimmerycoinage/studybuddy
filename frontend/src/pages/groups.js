@@ -443,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
       row.append(avatar, identity);
       if (groupDetails.my_role === 'owner' && member.role !== 'owner' && member.user_id !== signedInUser?.id) {
         const removeButton = document.createElement('button');
-        removeButton.className = 'member-row__remove';
+        removeButton.className = 'member-row__remove content-delete-button';
         removeButton.type = 'button';
         removeButton.textContent = 'Удалить';
         removeButton.setAttribute('aria-label', `Удалить участника ${displayName}`);
