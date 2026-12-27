@@ -403,12 +403,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 const listKey = `studybuddy-demo-notes:${groupId}`;
                 try {
                     const stored = JSON.parse(localStorage.getItem(listKey) || 'null');
-                    if (Array.isArray(stored)) {
-                        localStorage.setItem(
-                            listKey,
-                            JSON.stringify(stored.filter((item) => Number(item.id) !== noteId)),
-                        );
-                    }
+                    const initialNotes = [
+                        { id: 101, title: 'Основы программирования', created_at: '2026-12-20T12:00:00Z' },
+                        { id: 102, title: 'Конспект по базам данных', created_at: '2026-12-21T14:30:00Z' },
+                        { id: 103, title: 'Подготовка к экзамену', created_at: '2026-12-22T16:00:00Z' },
+                    ];
+                    const notes = Array.isArray(stored) ? stored : initialNotes;
+                    localStorage.setItem(
+                        listKey,
+                        JSON.stringify(notes.filter((item) => Number(item.id) !== noteId)),
+                    );
                 } catch {
                     // Invalid demo list data is ignored; the editor content is still removed.
                 }
