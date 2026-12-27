@@ -5,7 +5,8 @@ import Collaboration from '@tiptap/extension-collaboration';
 import * as Y from 'yjs';
 
 import { deleteNote, getGroupNotes } from '../utils/notes-api.js';
-import { getCurrentUser, getGroup } from '../api/groups-api.js';
+import { getCurrentUser } from '../api/groups-api.js';
+import { getGroup } from '../api/questions-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
 
 document.addEventListener('DOMContentLoaded', () => {
