@@ -58,23 +58,6 @@
   border-color: var(--color-accent);
 }
 
-#add {
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: var(--space-16);
-  border: 0;
-  border-radius: var(--radius-10);
-  background: var(--color-accent);
-  color: var(--color-surface);
-  font: inherit;
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-}
-
-#add:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
 
 #content {
   width: 100%;
