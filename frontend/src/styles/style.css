@@ -32,3 +32,13 @@ h4 {
 p {
   color: var(--color-muted);
 }
+
+/* Keep labels vertically centered in every native button by default.
+   Component rules may still choose their own layout (for example, dialog choices). */
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  vertical-align: middle;
+}
