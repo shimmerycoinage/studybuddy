@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { getQuestions } from '../api/questions-api.js';
+import { deleteQuestion, getQuestions } from '../api/questions-api.js';
+import { getCurrentUser } from '../api/groups-api.js';
 import { getGroupMaterials } from '../api/materials-api.js';
 import { useUpcoming } from '../hooks/use-upcoming.js';
 import { MeetingList, Meetings } from './meetings.jsx';
@@ -63,17 +64,21 @@ function GroupContent({ groups, section, selected }) {
       <a className="groups-secondary-button" href={href}>{questions ? 'Все вопросы и публикация' : 'Все материалы и загрузка'} ↗</a>
     </div>
     <h2>{questions ? 'Последние вопросы' : 'Файлы группы'}</h2>
-    <GroupItems key={group.id} groupId={group.id} questions={questions} href={href} />
+    <GroupItems key={group.id} groupId={group.id} questions={questions} href={href} groupRole={group.my_role} />
   </section>;
 }
 
-function GroupItems({ groupId, questions, href }) {
+function GroupItems({ groupId, questions, href, groupRole }) {
   const [attempt, setAttempt] = useState(0);
   const [items, setItems] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [actionError, setActionError] = useState('');
   useEffect(() => {
     let current = true;
     setFailed(false);
+    setActionError('');
+    if (questions) getCurrentUser().then(user => { if (current) setCurrentUser(user); }).catch(() => {});
     const request = questions ? getQuestions(groupId, { pageSize: 10 }) : getGroupMaterials(groupId);
     request.then(rows => {
       if (!Array.isArray(rows)) throw new Error();
@@ -84,12 +89,27 @@ function GroupItems({ groupId, questions, href }) {
   if (failed) return <p role="alert">Не удалось загрузить список. <button className="groups-secondary-button" onClick={() => setAttempt(n => n + 1)}>Повторить</button></p>;
   if (!items) return <p role="status">Загружаем…</p>;
   if (!items.length) return <p>{questions ? 'В группе ещё нет вопросов.' : 'В группе пока нет файлов.'}</p>;
-  return <ul className="workspace-list">{items.map(row =>
-    <li key={row.id}>
-      <a href={questions ? '/src/pages/question.html?group_id=' + groupId + '&id=' + row.id : href + '-' + row.id}>
-        {questions ? row.body : row.original_name}
-      </a>
-      <span>{questions ? (row.is_resolved ? 'Решён' : 'Открыт') : row.author_name}</span>
-    </li>
-  )}</ul>;
+  async function removeQuestion(row) {
+    if (!window.confirm('Удалить этот вопрос вместе со всеми ответами?')) return;
+    setActionError('');
+    try {
+      await deleteQuestion(row.id);
+      setAttempt(value => value + 1);
+    } catch (error) {
+      setActionError(error?.message || 'Не удалось удалить вопрос.');
+    }
+  }
+  return <>
+    {actionError && <p role="alert">{actionError}</p>}
+    <ul className="workspace-list">{items.map(row =>
+      <li key={row.id}>
+        <a href={questions ? '/src/pages/question.html?group_id=' + groupId + '&id=' + row.id : href + '-' + row.id}>
+          {questions ? row.body : row.original_name}
+        </a>
+        <span>{questions ? (row.is_resolved ? 'Решён' : 'Открыт') : row.author_name}</span>
+        {questions && (currentUser?.id === row.author_id || groupRole === 'owner') &&
+          <button type="button" onClick={() => removeQuestion(row)}>Удалить</button>}
+      </li>
+    )}</ul>
+  </>;
 }
