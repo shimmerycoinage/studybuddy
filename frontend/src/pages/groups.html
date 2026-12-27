@@ -331,6 +331,28 @@
     </section>
   </dialog>
 
+  <dialog class="group-action-dialog" id="group-action-dialog" aria-labelledby="group-action-title">
+    <div class="group-action-dialog__content">
+      <header class="group-action-dialog__header">
+        <h2 id="group-action-title">Действие с группой</h2>
+        <button class="group-dialog__close" id="close-group-action" type="button" aria-label="Закрыть">×</button>
+      </header>
+      <p class="group-action-dialog__description" id="group-action-description"></p>
+      <div class="group-action-dialog__transfer" id="group-action-transfer-field" hidden>
+        <label for="group-action-new-owner">Передать права владельца</label>
+        <select id="group-action-new-owner">
+          <option value="">Выберите участника</option>
+        </select>
+        <p id="group-action-transfer-help">Выберите нового владельца группы.</p>
+      </div>
+      <p class="group-action-dialog__error" id="group-action-error" role="alert" hidden></p>
+      <div class="group-action-dialog__actions">
+        <button class="groups-secondary-button" id="cancel-group-action" type="button">Отмена</button>
+        <button class="btn btn-danger" id="confirm-group-action" type="button">Подтвердить</button>
+      </div>
+    </div>
+  </dialog>
+
   <script type="module" src="/src/pages/groups.js"></script>
 </body>
 
