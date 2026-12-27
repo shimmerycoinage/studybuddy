@@ -426,37 +426,6 @@
 }
 
 
-.content-delete-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-height: 38px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--color-rust);
-  border-radius: var(--radius-10);
-  background: var(--color-surface);
-  color: var(--color-rust);
-  font: inherit;
-  font-size: var(--fs-caption);
-  font-weight: var(--fw-semibold);
-  line-height: 1.2;
-  text-align: center;
-  vertical-align: middle;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-}
-
-.content-delete-button:hover:not(:disabled) {
-  border-color: var(--color-rust);
-  background: var(--color-rust-bg);
-}
-
-.content-delete-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .note-card__delete {
   justify-self: start;
 }
