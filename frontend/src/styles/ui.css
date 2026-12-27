@@ -1,17 +1,31 @@
 .btn {
-    font-family: inherit;
-    cursor: pointer;
-}
-
-.btn--primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-8);
     height: 44px;
     padding: 0 var(--space-22);
     border: 0;
     border-radius: var(--radius-12);
     background: var(--color-accent);
     color: var(--color-surface);
+    font-family: inherit;
     font-size: var(--fs-body);
     font-weight: var(--fw-semibold);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn--primary {
+    background: var(--color-accent);
+    color: var(--color-surface);
+}
+
+.btn--primary:hover:not(:disabled) {
+    background: var(--color-accent-hover);
 }
 
 .btn--secondary {
@@ -25,6 +39,11 @@
     font-weight: var(--fw-semibold);
 }
 
+.btn--secondary:hover:not(:disabled) {
+    background: var(--color-accent);
+    color: var(--color-surface);
+}
+
 .btn--pill {
     height: 36px;
     padding: 0 var(--space-16);
@@ -35,18 +54,18 @@
     font-size: var(--fs-secondary);
 }
 
+.btn--pill:hover:not(:disabled) {
+    border-color: var(--color-ink);
+}
+
 .btn--pill.btn--active {
     background: var(--color-ink);
     border-color: var(--color-ink);
     color: var(--color-surface);
 }
 
-.btn:hover:not(:disabled) {
-    filter: brightness(0.92);
-}
-
 .btn:disabled {
-    opacity: 0.5;
+    opacity: 0.65;
     cursor: not-allowed;
 }
 
