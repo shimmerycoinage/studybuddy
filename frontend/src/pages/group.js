@@ -1,4 +1,3 @@
-import { setGroupNavigation } from '../utils/group-navigation.js';
 import { mountQuestions } from '../components/discussion.jsx';
 import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
@@ -17,7 +16,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const groupId = Number(new URLSearchParams(window.location.search).get('id'));
-  setGroupNavigation(groupId);
   const groupName = document.getElementById('group-name');
   const groupBreadcrumbName = document.getElementById('group-breadcrumb-name');
   const groupDescription = document.getElementById('group-description');
