@@ -863,6 +863,33 @@ def list_group_notes(
     )
     return db.execute(query).mappings().all()
 
+@app.delete("/notes/{note_id}", status_code=204, response_class=Response)
+def delete_note(
+    note_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    note = db.scalar(
+        select(Note).where(Note.id == note_id).with_for_update()
+    )
+    if note is None:
+        raise HTTPException(status_code=404, detail="Конспект не найден")
+
+    membership = db.get(GroupMembership, (note.group_id, user.id))
+    if membership is None:
+        raise HTTPException(status_code=404, detail="Конспект не найден")
+
+    if note.author_id != user.id and membership.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="Удалить конспект может только автор или владелец группы",
+        )
+
+    db.delete(note)
+    db.commit()
+    return Response(status_code=204)
+
+
 NOTE_PROTOCOL = "studybuddy-notes-v1"
 
 
