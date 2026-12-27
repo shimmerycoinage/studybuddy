@@ -2,7 +2,7 @@ import { setGroupNavigation } from '../utils/group-navigation.js';
 import { mountQuestions } from '../components/discussion.jsx';
 import { getCurrentUser } from '../api/groups-api.js';
 import { isAuthenticated, requireAuth } from '../utils/auth.js';
-import { createQuestion, deleteQuestion, getGroup, getQuestionAnswers, getQuestions } from '../api/questions-api.js';
+import { createQuestion, deleteQuestion, getAllGroupQuestions, getGroup, getQuestionAnswers } from '../api/questions-api.js';
 import { deleteMaterial, downloadMaterial, getGroupMaterials, uploadGroupMaterial } from '../api/materials-api.js';
 import { createNote, deleteNote, getGroupNotes } from '../utils/notes-api.js';
 
@@ -25,7 +25,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const questionStatus = document.getElementById('question-status');
   const questionList = document.getElementById('question-list');
   const updateQuestions = mountQuestions(questionList);
-  const loadMoreButton = document.getElementById('question-load-more');
   const filters = [...document.querySelectorAll('[data-question-status]')];
   const groupTabs = [...document.querySelectorAll('[data-group-tab]')];
   const questionsSection = document.getElementById('questions');
@@ -48,12 +47,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const formError = document.getElementById('question-form-error');
   const submitButton = form.querySelector('[type="submit"]');
 
-  const pageSize = 20;
   let currentUser = null;
   let currentGroup = null;
   let currentStatus = 'all';
-  let currentPage = 1;
-  let hasMore = false;
   let renderedQuestions = [];
   let questionLoadSequence = 0;
   let materialLoadSequence = 0;
@@ -552,7 +548,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showQuestionLoading() {
     questionList.hidden = true;
-    loadMoreButton.hidden = true;
     questionStatus.className = 'question-status';
     questionStatus.setAttribute('aria-busy', 'true');
     questionStatus.replaceChildren();
@@ -580,7 +575,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     questionList.hidden = false;
     questionStatus.hidden = true;
-    loadMoreButton.hidden = !hasMore;
   }
 
   async function addAnswerCounts(questions) {
@@ -597,29 +591,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }));
   }
 
-  async function loadQuestions({ append = false } = {}) {
+  async function loadQuestions() {
     const sequence = ++questionLoadSequence;
-    const nextPage = append ? currentPage + 1 : 1;
-    if (!append) {
-      currentPage = 1;
-      hasMore = false;
-      renderedQuestions = [];
-      showQuestionLoading();
-    } else {
-      loadMoreButton.disabled = true;
-      loadMoreButton.textContent = 'Загружаем…';
-    }
+    renderedQuestions = [];
+    showQuestionLoading();
 
     try {
-      const result = await getQuestions(groupId, { status: currentStatus, page: nextPage, pageSize });
+      const result = await getAllGroupQuestions(groupId, { status: currentStatus });
       if (sequence !== questionLoadSequence) return;
-      if (!Array.isArray(result)) throw new Error('Сервер вернул некорректный список вопросов.');
+      if (!Array.isArray(result)) {
+        throw new Error('Сервер вернул некорректный список вопросов.');
+      }
+
       const rows = await addAnswerCounts(result);
       if (sequence !== questionLoadSequence) return;
-      const knownIds = new Set(renderedQuestions.map(row => row.question.id));
-      renderedQuestions = append ? [...renderedQuestions, ...rows.filter(row => !knownIds.has(row.question.id))] : rows;
-      currentPage = nextPage;
-      hasMore = result.length === pageSize;
+      renderedQuestions = rows;
+
       if (renderedQuestions.length === 0) {
         questionList.hidden = true;
         const emptyMessages = {
@@ -633,20 +620,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (error) {
       if (sequence !== questionLoadSequence) return;
-      if (append) {
-        showQuestionStatus(readableError(error, 'Не удалось загрузить вопросы.'), { error: true, retry: true });
-      } else {
-        questionList.hidden = true;
-        showQuestionStatus(readableError(error, 'Не удалось загрузить вопросы. Проверьте соединение и повторите запрос.'), {
-          error: true,
-          retry: true,
-        });
-      }
-    } finally {
-      if (sequence === questionLoadSequence) {
-        loadMoreButton.disabled = false;
-        loadMoreButton.textContent = 'Показать ещё';
-      }
+      questionList.hidden = true;
+      showQuestionStatus(
+        readableError(error, 'Не удалось загрузить вопросы. Проверьте соединение и повторите запрос.'),
+        { error: true, retry: true },
+      );
     }
   }
 
@@ -719,7 +697,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  loadMoreButton.addEventListener('click', () => loadQuestions({ append: true }));
 
   createNoteButton.addEventListener('click', async () => {
     const title = window.prompt('Введите название конспекта:');
