@@ -1377,6 +1377,10 @@
 }
 
 .group-card__menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
   min-height: 40px;
   padding: var(--space-8) var(--space-12);
   border: 0;
