@@ -48,6 +48,11 @@ export const resolveQuestion = (questionId) => request(`/questions/${encodeURICo
   method: 'PATCH',
 });
 
+export const deleteQuestion = (questionId) => request(
+  `/questions/${encodeURIComponent(questionId)}`,
+  { method: 'DELETE' },
+);
+
 export const createQuestion = (groupId, body) => request(`/groups/${encodeURIComponent(groupId)}/questions`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
